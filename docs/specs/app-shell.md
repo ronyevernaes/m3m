@@ -1,0 +1,32 @@
+# App shell
+
+## Note tabs
+
+Each opened note gets a tab, and switching is instant. A dot marks unsaved changes. Cmd/Ctrl+W closes the active tab. Unsaved tabs are saved when closed and when the app quits.
+
+## Panels
+
+Sidebar and context panel widths are drag-resizable (180 to 480 px) and remembered.
+
+## Shortcuts
+
+| Keys | Action |
+|---|---|
+| Cmd/Ctrl+S | save |
+| Cmd/Ctrl+W | close tab |
+| Cmd/Ctrl+K | focus search |
+| Cmd/Ctrl+, | settings |
+| ⌘⇧V | vault switcher |
+| Cmd/Ctrl+Alt+1…6 | heading level |
+
+## Updates and changelog
+
+- A banner offers to install a new version found on launch. It can be dismissed.
+- "What's New" opens once after each upgrade, and any time from the `m3m vX.Y.Z` button at the bottom of the sidebar. It renders `CHANGELOG.md` with colour-coded sections.
+
+## Onboarding tours
+
+- General tour on the first vault view; editor tour after the first note is created with **+ New**.
+- Each runs once. Steps whose target is not on screen are skipped.
+
+Implementation: [app features](../architecture/app-features.md).

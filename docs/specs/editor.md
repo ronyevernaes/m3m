@@ -1,0 +1,28 @@
+# Editor
+
+A TipTap editor that reads and writes plain `.md`. The title is edited inline in the header.
+
+## Supported syntax
+
+| Kind | Syntax |
+|---|---|
+| Inline | bold, italic, strikethrough, inline code, `[label](url)`, `[[Note Title]]` |
+| Headings | `#` to `######` |
+| Blocks | `> ` blockquote, fenced code with highlighting, `---` rule |
+| Lists | bullet, ordered, task (`- [ ]`) |
+| Tables | GFM pipe tables |
+
+Images and raw HTML are not supported: they are dropped when the note is saved from the editor.
+
+## Behaviour
+
+- **Toolbar:** formatting, headings H1 to H3, rule, lists, code block, blockquote, table (inserts 2×2 with a header row), link (inline URL field).
+- **Markdown reference:** the `?` button opens a card with five sections (Inline Formatting, Headings, Blocks, Lists, Tables). Escape or a backdrop click closes it.
+- **Links:** `[label](url)` converts on the closing `)`; pasted URLs become links. A bubble menu opens, edits or unlinks. Cmd/Ctrl+click opens the link.
+- **Paste:** plain text is parsed as markdown. Rich text keeps its HTML formatting. A single line pasted inside a paragraph stays inline.
+- **Tables:** Tab moves between cells.
+- **Collapsible sections:** every heading has a chevron that folds the content up to the next heading of the same or higher level. The state is remembered per note; the file is not changed.
+- **Saving:** automatic after the autosave delay, or with Cmd/Ctrl+S or the Save button. The header shows "Unsaved changes" or "Saved". Changing the title renames the file.
+- **Export PDF:** opens the system print dialog with the note title as the default file name. App chrome is hidden, colours are light and collapsed sections are expanded.
+
+Implementation: [editor extensions](../architecture/editor-extensions.md), [markdown](../architecture/markdown.md).
