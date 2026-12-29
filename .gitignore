@@ -41,3 +41,6 @@ WixTools/
 # Vault runtime files
 .vault/
 *.lance/
+
+# Local tooling config and worktrees
+.claude
