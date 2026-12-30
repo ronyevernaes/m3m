@@ -8,6 +8,7 @@ Design: [folders architecture](../architecture/folders.md).
 - Hidden (dot) folders are ignored.
 - Create (also nested), rename and move into another folder, with inline name inputs.
 - Invalid names are rejected, as are names that differ from a sibling only by case.
+- A folder that contains a registered vault cannot be renamed, moved or deleted.
 - Delete moves the folder and everything in it to the OS trash. The confirmation gives the note count and warns about non-markdown files.
 
 ## Tree and flat views

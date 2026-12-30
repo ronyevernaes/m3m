@@ -1,15 +1,18 @@
 import { cn } from '../../lib/cn';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon';
+import { Menu } from '../ui/Menu';
+import type { MenuAction } from '../ui/MenuItem';
 
 interface FolderRowProps {
   name: string;
   isExpanded: boolean;
   isSelected: boolean;
+  menu: MenuAction[];
   onClick: () => void;
   className?: string;
 }
 
-export function FolderRow({ name, isExpanded, isSelected, onClick, className }: FolderRowProps) {
+export function FolderRow({ name, isExpanded, isSelected, menu, onClick, className }: FolderRowProps) {
   return (
     <div className={cn('group relative', className)}>
       <button
@@ -26,6 +29,7 @@ export function FolderRow({ name, isExpanded, isSelected, onClick, className }: 
         <ChevronDownIcon className={cn(!isExpanded && '-rotate-90')} />
         <span className="truncate">{name}</span>
       </button>
+      <Menu label={`Actions for folder "${name}"`} items={menu} className="absolute right-1 top-1" />
     </div>
   );
 }

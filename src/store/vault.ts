@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Note, NoteListItem, Frontmatter } from '../types/note';
 import type { VaultEntry } from '../types/vault';
+import { remapPath } from '../lib/notePath';
 
 export interface OpenTab {
   note: Note;
@@ -47,6 +48,8 @@ interface VaultState {
   upsertVault: (entry: VaultEntry) => void;
   removeVaultById: (id: string) => void;
   removeNoteByPath: (path: string) => void;
+  /** Follows a moved note or folder in the open tabs. */
+  remapPaths: (from: string, to: string) => void;
   setRegistryLoading: (loading: boolean) => void;
 }
 
@@ -264,4 +267,13 @@ export const useVaultStore = create<VaultState>((set) => ({
   removeNoteByPath: (path) =>
     set((state) => ({ notes: state.notes.filter((n) => n.path !== path) })),
   setRegistryLoading: (loading) => set({ registryLoading: loading }),
+  remapPaths: (from, to) =>
+    set((state) => {
+      const moved = (note: Note) => ({ ...note, path: remapPath(note.path, from, to) });
+      return {
+        openTabs: state.openTabs.map((t) => ({ ...t, note: moved(t.note) })),
+        currentNote: state.currentNote && moved(state.currentNote),
+        activeTabPath: state.activeTabPath && remapPath(state.activeTabPath, from, to),
+      };
+    }),
 }));

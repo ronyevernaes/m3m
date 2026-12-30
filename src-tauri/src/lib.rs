@@ -48,6 +48,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::folders::list_folders,
+            commands::folders::create_folder,
+            commands::folders::move_folder,
+            commands::folders::delete_folder,
+            commands::folders::inspect_folder,
             commands::notes::list_notes,
             commands::notes::read_note,
             commands::notes::write_note,

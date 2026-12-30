@@ -2,50 +2,82 @@ import { cn } from '../../lib/cn';
 import { useUiStore } from '../../store/ui';
 import type { FolderNode } from '../../lib/folderTree';
 import { NoteListItem } from '../note/NoteListItem';
+import { InlineNameInput } from '../ui/InlineNameInput';
 import { FolderRow } from './FolderRow';
-import type { NoteActions } from './types';
+import type { FolderActions, NoteActions } from './types';
 
 interface NoteTreeProps {
   node: FolderNode;
   vaultPath: string;
   actions: NoteActions;
+  folderActions: FolderActions;
   className?: string;
 }
 
 /** The contents of one folder: subfolders first, then notes. */
-export function NoteTree({ node, vaultPath, actions, className }: NoteTreeProps) {
+export function NoteTree({ node, vaultPath, actions, folderActions, className }: NoteTreeProps) {
   const { expandedFolders, setFolderExpanded, selectedFolder, setSelectedFolder } = useUiStore();
   const expanded = expandedFolders[vaultPath] ?? [];
+  const { draft, setDraft, onCommitName, onMove, onDelete } = folderActions;
+  const cancel = () => setDraft(null);
 
   return (
     <ul className={cn(className)}>
+      {draft?.kind === 'create' && draft.parent === node.path && (
+        <li className="px-3 py-1">
+          <InlineNameInput label="New folder name" onCommit={onCommitName} onCancel={cancel} />
+        </li>
+      )}
       {node.folders.map((folder) => {
         const isExpanded = expanded.includes(folder.path);
         return (
           <li key={folder.path}>
-            <FolderRow
-              name={folder.name}
-              isExpanded={isExpanded}
-              isSelected={selectedFolder === folder.path}
-              onClick={() => {
-                setSelectedFolder(folder.path);
-                setFolderExpanded(vaultPath, folder.path, !isExpanded);
-              }}
-            />
+            {draft?.kind === 'rename' && draft.folder === folder.path ? (
+              <div className="px-3 py-1">
+                <InlineNameInput
+                  label="Folder name"
+                  initialValue={folder.name}
+                  onCommit={onCommitName}
+                  onCancel={cancel}
+                />
+              </div>
+            ) : (
+              <FolderRow
+                name={folder.name}
+                isExpanded={isExpanded}
+                isSelected={selectedFolder === folder.path}
+                onClick={() => {
+                  setSelectedFolder(folder.path);
+                  setFolderExpanded(vaultPath, folder.path, !isExpanded);
+                }}
+                menu={[
+                  {
+                    label: 'New folder',
+                    onSelect: () => {
+                      setFolderExpanded(vaultPath, folder.path, true);
+                      setDraft({ kind: 'create', parent: folder.path });
+                    },
+                  },
+                  { label: 'Rename', onSelect: () => setDraft({ kind: 'rename', folder: folder.path }) },
+                  { label: 'Move to…', onSelect: () => onMove(folder.path) },
+                  { label: 'Delete', onSelect: () => onDelete(folder.path), isDanger: true },
+                ]}
+              />
+            )}
             {isExpanded && (
-              <NoteTree node={folder} vaultPath={vaultPath} actions={actions} className="pl-3" />
+              <NoteTree
+                node={folder}
+                vaultPath={vaultPath}
+                actions={actions}
+                folderActions={folderActions}
+                className="pl-3"
+              />
             )}
           </li>
         );
       })}
       {node.notes.map((note) => (
-        <NoteListItem
-          key={note.path}
-          note={note}
-          isActive={actions.activePath === note.path}
-          onSelect={() => actions.onOpen(note)}
-          onDelete={() => actions.onDelete(note)}
-        />
+        <NoteListItem key={note.path} note={note} actions={actions} />
       ))}
     </ul>
   );

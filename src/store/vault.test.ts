@@ -75,3 +75,26 @@ describe('vault store', () => {
     expect(useVaultStore.getState().error).toBeNull();
   });
 });
+
+describe('remapPaths', () => {
+  it('follows a moved folder in tabs and the active path', () => {
+    const note = (path: string) => ({
+      path,
+      frontmatter: { id: path, title: '', created: '', modified: '', tags: [], links: [] },
+      body: '',
+    });
+    const inside = note('/vault/a/n.md');
+    useVaultStore.setState({
+      openTabs: [{ note: inside, isDirty: false }, { note: note('/vault/ab.md'), isDirty: false }],
+      currentNote: inside,
+      activeTabPath: inside.path,
+    });
+
+    useVaultStore.getState().remapPaths('/vault/a', '/vault/b/a');
+
+    const state = useVaultStore.getState();
+    expect(state.openTabs.map((t) => t.note.path)).toEqual(['/vault/b/a/n.md', '/vault/ab.md']);
+    expect(state.activeTabPath).toBe('/vault/b/a/n.md');
+    expect(state.currentNote?.path).toBe('/vault/b/a/n.md');
+  });
+});

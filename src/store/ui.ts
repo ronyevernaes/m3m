@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { remapPath } from '../lib/notePath';
 
 export type ContextPanelTab = 'details' | 'links' | 'insights' | 'agent' | 'outline';
 
@@ -15,6 +16,8 @@ interface UiState {
   /** Expanded tree folders, per vault path. */
   expandedFolders: Record<string, string[]>;
   setFolderExpanded: (vaultPath: string, folder: string, expanded: boolean) => void;
+  /** Follows a moved folder, or forgets a deleted one when `to` is null. */
+  remapFolders: (vaultPath: string, from: string, to: string | null) => void;
   /** Where new notes are created; empty for the vault root. */
   selectedFolder: string;
   setSelectedFolder: (folder: string) => void;
@@ -50,6 +53,20 @@ export const useUiStore = create<UiState>()(
           const others = (s.expandedFolders[vaultPath] ?? []).filter((f) => f !== folder);
           const next = expanded ? [...others, folder] : others;
           return { expandedFolders: { ...s.expandedFolders, [vaultPath]: next } };
+        }),
+      remapFolders: (vaultPath, from, to) =>
+        set((s) => {
+          const follow = (folder: string): string[] => {
+            const next = remapPath(folder, from, to ?? '');
+            if (next === folder) return [folder];
+            return to === null ? [] : [next];
+          };
+          const [selectedFolder = ''] = follow(s.selectedFolder);
+          const expanded = (s.expandedFolders[vaultPath] ?? []).flatMap(follow);
+          return {
+            selectedFolder,
+            expandedFolders: { ...s.expandedFolders, [vaultPath]: expanded },
+          };
         }),
       selectedFolder: '',
       setSelectedFolder: (selectedFolder) => set({ selectedFolder }),

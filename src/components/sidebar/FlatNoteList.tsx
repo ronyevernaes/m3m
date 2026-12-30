@@ -13,14 +13,7 @@ export function FlatNoteList({ notes, actions, className }: FlatNoteListProps) {
   return (
     <ul className={cn(className)}>
       {notes.map((note) => (
-        <NoteListItem
-          key={note.path}
-          note={note}
-          folderLabel={note.folder}
-          isActive={actions.activePath === note.path}
-          onSelect={() => actions.onOpen(note)}
-          onDelete={() => actions.onDelete(note)}
-        />
+        <NoteListItem key={note.path} note={note} actions={actions} folderLabel={note.folder} />
       ))}
     </ul>
   );

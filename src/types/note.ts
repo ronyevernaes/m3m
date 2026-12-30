@@ -38,3 +38,8 @@ export interface BacklinkItem {
   title: string;
   modified: string;
 }
+
+export interface FolderStats {
+  noteCount: number;
+  otherFileCount: number;
+}

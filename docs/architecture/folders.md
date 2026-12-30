@@ -10,7 +10,8 @@ Not implemented. Behaviour: [roadmap](../roadmap/p0-folders.md).
 | `list_folders` | all folders, including empty ones |
 | `create_folder` | creates a directory |
 | `move_folder` | renames or moves; a folder cannot move into itself |
-| `delete_folder` | moves to the OS trash; the crate is chosen at implementation |
+| `delete_folder` | moves to the OS trash with the `trash` crate (no Finder "Put Back" on macOS) |
+| `inspect_folder` | note and other-file counts for the delete confirmation |
 | `move_note` | moves a note within the vault |
 | `move_note_to_vault` | moves a note to another registered vault |
 | `move_folder_to_vault` | moves a folder and its contents to another registered vault |
