@@ -3,7 +3,7 @@
 ## Ids and file names
 
 - `frontmatter.id` is a ULID, generated if absent and never changed. It is not shown in the UI.
-- File name: `{slug}-{last 8 characters of the id}.md`. The file is renamed on save when the title changes (`useVault.ts`).
+- File name: `{slug}-{last 8 characters of the id}.md`. The file is renamed on save when the title changes, in the folder it is in (`useVault.ts`).
 
 ## Parsing
 

@@ -8,6 +8,8 @@ Behaviour: [app shell](../specs/app-shell.md).
 
 ## Note deletion
 
+Deleting a folder is different: see [folders](folders.md).
+
 `delete_note` removes the file. The watcher cleans the index and outbound links. The frontend removes the note and its tab.
 
 ## Advanced search

@@ -1,6 +1,6 @@
-# P0: folders and moving notes
+# Folders and moving notes
 
-Design: [folders architecture](../architecture/folders.md).
+Implementation: [folders architecture](../architecture/folders.md).
 
 ## Folders
 
@@ -26,7 +26,7 @@ A new note is created in the selected folder, or at the vault root if none is se
 
 ## Move a note to another folder
 
-- "Move to…" with a searchable folder list, or drag and drop in the tree.
+- "Move to…" with a searchable folder list, or drag and drop in the tree (folders too).
 - The file name does not change and an existing file is never overwritten.
 - Links are unaffected.
 

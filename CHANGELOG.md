@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Folders — create, rename, move and delete them; deleted folders go to the system trash
+- Tree and flat views of your notes, including notes in subfolders
+- Move notes and folders with "Move to…" or drag and drop
+- Move a note or a folder to another vault, with a warning about links that will stop working
+
+### Fixed
+- Saving a note that lives in a folder no longer moves it to the vault root
+- The note list now updates when files change outside the app
+
 ## [0.3.0] - 2026-06-09
 
 ### Added
