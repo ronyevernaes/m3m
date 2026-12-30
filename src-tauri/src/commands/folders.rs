@@ -48,6 +48,19 @@ pub async fn inspect_folder(vault_path: String, folder: String) -> Result<Folder
     folders::inspect(Path::new(&vault_path), &folder).map_err(to_message)
 }
 
+#[command]
+pub async fn move_note(
+    vault_path: String,
+    path: String,
+    folder: String,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
+    let target = folders::move_note(Path::new(&vault_path), Path::new(&path), &folder)
+        .map_err(to_message)?;
+    reconcile_open_vault(&state).await;
+    Ok(target.to_string_lossy().to_string())
+}
+
 /// The full error chain, so the cause is not lost.
 pub fn to_message(error: anyhow::Error) -> String {
     format!("{error:#}")

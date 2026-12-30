@@ -187,3 +187,38 @@ fn count_files(dir: &Path) -> usize {
         })
         .sum()
 }
+
+/// Moves a note into another folder of the vault, keeping its file name.
+pub fn move_note(root: &Path, note: &Path, folder: &str) -> Result<PathBuf> {
+    let file_name = note_file_name(root, note)?;
+    let destination = resolve_inside(root, folder)?;
+    if !destination.is_dir() {
+        bail!("Folder not found: {folder}");
+    }
+    let target = destination.join(file_name);
+    if target == note {
+        return Ok(target);
+    }
+    ensure_free(&target, Some(note))?;
+    fs::rename(note, &target).context("Could not move the note")?;
+    Ok(target)
+}
+
+/// Checks that `note` is a markdown file in a visible folder of the vault and
+/// returns its file name.
+pub fn note_file_name(root: &Path, note: &Path) -> Result<std::ffi::OsString> {
+    let relative = note.strip_prefix(root).context("The note is outside the vault")?;
+    let folder = relative
+        .parent()
+        .into_iter()
+        .flat_map(Path::iter)
+        .map(|part| part.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/");
+    resolve_inside(root, &folder)?;
+    let is_markdown = note.extension().is_some_and(|e| e == "md");
+    match note.file_name() {
+        Some(name) if is_markdown && note.is_file() => Ok(name.to_os_string()),
+        _ => bail!("Note not found: {}", note.display()),
+    }
+}

@@ -5,6 +5,7 @@ import { baseName, parentDir, remapPath } from '../../lib/notePath';
 import { useUiStore } from '../../store/ui';
 import { useVault } from '../../hooks/useVault';
 import { useFolders } from '../../hooks/useFolders';
+import { useDragAndDrop } from '../../hooks/useDragAndDrop';
 import { useVaultStore } from '../../store/vault';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -18,6 +19,7 @@ import type { FolderActions, FolderDraft, NoteActions } from './types';
 
 type Pending =
   | { kind: 'deleteNote'; note: NoteListItem }
+  | { kind: 'moveNote'; note: NoteListItem }
   | { kind: 'deleteFolder'; folder: string }
   | { kind: 'moveFolder'; folder: string };
 
@@ -30,13 +32,17 @@ export function NoteBrowser({ className }: { className?: string }) {
   const [draft, setDraft] = useState<FolderDraft | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const close = () => setPending(null);
+  const dragAndDrop = useDragAndDrop((item, folder) => {
+    if (item.kind === 'note') folderOps.moveNoteInto(item.path, folder);
+    else folderOps.moveInto(item.path, folder);
+  });
 
   const tree = useMemo(() => buildTree(folders, notes, selectedTag), [folders, notes, selectedTag]);
 
   const actions: NoteActions = {
     activePath: currentNote?.path ?? null,
     onOpen: (note) => openNote(note.path),
-    onMove: () => {},
+    onMove: (note) => setPending({ kind: 'moveNote', note }),
     onDelete: (note) => setPending({ kind: 'deleteNote', note }),
   };
 
@@ -75,13 +81,17 @@ export function NoteBrowser({ className }: { className?: string }) {
       </div>
       <div
         data-tour="notes-list"
-        className="flex-1 min-h-0 overflow-y-auto py-2"
+        className={cn(
+          'flex-1 min-h-0 overflow-y-auto py-2',
+          dragAndDrop.over === '' && 'bg-muted/50',
+        )}
+        {...(noteView === 'tree' && dragAndDrop.target(''))}
         onClick={(e) => {
           if (!(e.target as Element).closest('button, input')) setSelectedFolder('');
         }}
       >
         {noteView === 'tree' && vaultPath ? (
-          <NoteTree node={tree} vaultPath={vaultPath} actions={actions} folderActions={folderActions} />
+          <NoteTree node={tree} vaultPath={vaultPath} actions={actions} folderActions={folderActions} dragAndDrop={dragAndDrop} />
         ) : (
           <FlatNoteList
             notes={selectedTag ? notes.filter((n) => n.tags.includes(selectedTag)) : notes}
@@ -108,6 +118,15 @@ export function NoteBrowser({ className }: { className?: string }) {
           folder={pending.folder}
           onConfirm={() => { close(); folderOps.remove(pending.folder); }}
           onCancel={close}
+        />
+      )}
+
+      {pending?.kind === 'moveNote' && (
+        <FolderPickerDialog
+          title={`Move "${pending.note.title || 'Untitled'}" to…`}
+          folders={['', ...folders].filter((f) => f !== pending.note.folder)}
+          onPick={(folder) => { close(); folderOps.moveNoteInto(pending.note.path, folder); }}
+          onClose={close}
         />
       )}
 

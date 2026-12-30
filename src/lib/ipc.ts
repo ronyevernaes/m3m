@@ -21,6 +21,9 @@ export const deleteFolder = (vaultPath: string, folder: string) =>
 export const inspectFolder = (vaultPath: string, folder: string) =>
   invoke<FolderStats>('inspect_folder', { vaultPath, folder });
 
+export const moveNote = (vaultPath: string, path: string, folder: string) =>
+  invoke<string>('move_note', { vaultPath, path, folder });
+
 export const readNote = (path: string) =>
   invoke<{ path: string; content: string }>('read_note', { path });
 

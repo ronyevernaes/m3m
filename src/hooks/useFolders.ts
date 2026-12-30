@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { createFolder, deleteFolder, moveFolder } from '../lib/ipc';
+import { createFolder, deleteFolder, moveFolder, moveNote } from '../lib/ipc';
 import { baseName, joinPath, parentDir, remapPath } from '../lib/notePath';
 import { useVaultStore } from '../store/vault';
 import { useUiStore } from '../store/ui';
@@ -74,5 +74,16 @@ export function useFolders() {
     [run],
   );
 
-  return { create, rename, moveInto, remove };
+  const moveNoteInto = useCallback(
+    (notePath: string, folder: string) =>
+      run(async (vaultPath) => {
+        const currentPath = await flushTabs();
+        const from = currentPath(notePath);
+        const to = await moveNote(vaultPath, from, folder);
+        useVaultStore.getState().remapPaths(from, to);
+      }),
+    [run, flushTabs],
+  );
+
+  return { create, rename, moveInto, moveNoteInto, remove };
 }

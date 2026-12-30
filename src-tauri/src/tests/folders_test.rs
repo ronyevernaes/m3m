@@ -93,3 +93,28 @@ fn inspect_counts_notes_and_other_files() {
 
     assert_eq!(stats, folders::FolderStats { note_count: 2, other_file_count: 2 });
 }
+
+#[test]
+fn move_note_keeps_the_name_and_never_overwrites() {
+    let vault = vault_with(&["b", "c"], &["a/n.md", "b/N.md", "a/image.png"]);
+    let note = vault.path().join("a/n.md");
+
+    assert!(folders::move_note(vault.path(), &note, "b").is_err());
+    assert!(folders::move_note(vault.path(), &note, "missing").is_err());
+    assert!(folders::move_note(vault.path(), &vault.path().join("a/image.png"), "c").is_err());
+    assert!(note.exists());
+
+    let moved = folders::move_note(vault.path(), &note, "c").unwrap();
+    assert_eq!(moved, vault.path().join("c/n.md"));
+    assert!(moved.exists() && !note.exists());
+}
+
+#[test]
+fn move_note_rejects_notes_outside_the_vault() {
+    let vault = vault_with(&["a"], &[]);
+    let other = vault_with(&[], &["n.md"]);
+
+    assert!(folders::move_note(vault.path(), &other.path().join("n.md"), "a").is_err());
+    let escaping = vault.path().join("../n.md");
+    assert!(folders::move_note(vault.path(), &escaping, "a").is_err());
+}

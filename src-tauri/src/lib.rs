@@ -52,6 +52,7 @@ pub fn run() {
             commands::folders::move_folder,
             commands::folders::delete_folder,
             commands::folders::inspect_folder,
+            commands::folders::move_note,
             commands::notes::list_notes,
             commands::notes::read_note,
             commands::notes::write_note,

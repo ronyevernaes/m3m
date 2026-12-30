@@ -1,6 +1,8 @@
 import { cn } from '../../lib/cn';
 import { useUiStore } from '../../store/ui';
 import type { FolderNode } from '../../lib/folderTree';
+import { folderDrag, noteDrag } from '../../lib/dragItem';
+import type { DragAndDrop } from '../../hooks/useDragAndDrop';
 import { NoteListItem } from '../note/NoteListItem';
 import { InlineNameInput } from '../ui/InlineNameInput';
 import { FolderRow } from './FolderRow';
@@ -11,11 +13,12 @@ interface NoteTreeProps {
   vaultPath: string;
   actions: NoteActions;
   folderActions: FolderActions;
+  dragAndDrop: DragAndDrop;
   className?: string;
 }
 
 /** The contents of one folder: subfolders first, then notes. */
-export function NoteTree({ node, vaultPath, actions, folderActions, className }: NoteTreeProps) {
+export function NoteTree({ node, vaultPath, actions, folderActions, dragAndDrop, className }: NoteTreeProps) {
   const { expandedFolders, setFolderExpanded, selectedFolder, setSelectedFolder } = useUiStore();
   const expanded = expandedFolders[vaultPath] ?? [];
   const { draft, setDraft, onCommitName, onMove, onDelete } = folderActions;
@@ -31,7 +34,8 @@ export function NoteTree({ node, vaultPath, actions, folderActions, className }:
       {node.folders.map((folder) => {
         const isExpanded = expanded.includes(folder.path);
         return (
-          <li key={folder.path}>
+          // The whole branch accepts drops, so dropping among a folder's notes works.
+          <li key={folder.path} {...dragAndDrop.target(folder.path)}>
             {draft?.kind === 'rename' && draft.folder === folder.path ? (
               <div className="px-3 py-1">
                 <InlineNameInput
@@ -43,6 +47,8 @@ export function NoteTree({ node, vaultPath, actions, folderActions, className }:
               </div>
             ) : (
               <FolderRow
+                {...dragAndDrop.source(folderDrag(folder.path))}
+                isDropTarget={dragAndDrop.over === folder.path}
                 name={folder.name}
                 isExpanded={isExpanded}
                 isSelected={selectedFolder === folder.path}
@@ -70,6 +76,7 @@ export function NoteTree({ node, vaultPath, actions, folderActions, className }:
                 vaultPath={vaultPath}
                 actions={actions}
                 folderActions={folderActions}
+                dragAndDrop={dragAndDrop}
                 className="pl-3"
               />
             )}
@@ -77,7 +84,12 @@ export function NoteTree({ node, vaultPath, actions, folderActions, className }:
         );
       })}
       {node.notes.map((note) => (
-        <NoteListItem key={note.path} note={note} actions={actions} />
+        <NoteListItem
+          key={note.path}
+          note={note}
+          actions={actions}
+          {...dragAndDrop.source(noteDrag(note.path, note.folder))}
+        />
       ))}
     </ul>
   );

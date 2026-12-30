@@ -37,6 +37,8 @@ Each gets a wrapper in `src/lib/ipc.ts`. Link counts for a vault move come from 
 
 ## State
 
+Drag and drop is HTML5, so the window sets `dragDropEnabled: false` (needed on Windows).
+
 View mode and expanded folders go in `store/ui.ts`. Open tab paths are remapped after a move.
 
 ## Delivery order
