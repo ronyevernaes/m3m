@@ -21,7 +21,7 @@ interface NoteTreeProps {
 export function NoteTree({ node, vaultPath, actions, folderActions, dragAndDrop, className }: NoteTreeProps) {
   const { expandedFolders, setFolderExpanded, selectedFolder, setSelectedFolder } = useUiStore();
   const expanded = expandedFolders[vaultPath] ?? [];
-  const { draft, setDraft, onCommitName, onMove, onDelete } = folderActions;
+  const { draft, setDraft, onCommitName, onMove, onMoveToVault, onDelete } = folderActions;
   const cancel = () => setDraft(null);
 
   return (
@@ -66,6 +66,7 @@ export function NoteTree({ node, vaultPath, actions, folderActions, dragAndDrop,
                   },
                   { label: 'Rename', onSelect: () => setDraft({ kind: 'rename', folder: folder.path }) },
                   { label: 'Move to…', onSelect: () => onMove(folder.path) },
+                  { label: 'Move to vault…', onSelect: () => onMoveToVault(folder.path) },
                   { label: 'Delete', onSelect: () => onDelete(folder.path), isDanger: true },
                 ]}
               />

@@ -4,6 +4,7 @@ export interface NoteActions {
   activePath: string | null;
   onOpen: (note: NoteListItem) => void;
   onMove: (note: NoteListItem) => void;
+  onMoveToVault: (note: NoteListItem) => void;
   onDelete: (note: NoteListItem) => void;
 }
 
@@ -17,5 +18,6 @@ export interface FolderActions {
   setDraft: (draft: FolderDraft | null) => void;
   onCommitName: (name: string) => void;
   onMove: (folder: string) => void;
+  onMoveToVault: (folder: string) => void;
   onDelete: (folder: string) => void;
 }

@@ -5,6 +5,7 @@ pub mod frontmatter;
 pub mod indexer;
 pub mod models;
 pub mod registry;
+pub mod vault_move;
 mod vault_settings;
 #[cfg(test)]
 mod tests;
@@ -53,6 +54,8 @@ pub fn run() {
             commands::folders::delete_folder,
             commands::folders::inspect_folder,
             commands::folders::move_note,
+            commands::vault_move::check_vault_move,
+            commands::vault_move::move_to_vault,
             commands::notes::list_notes,
             commands::notes::read_note,
             commands::notes::write_note,

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { createFolder, deleteFolder, moveFolder, moveNote } from '../lib/ipc';
-import { baseName, joinPath, parentDir, remapPath } from '../lib/notePath';
+import { baseName, joinPath, parentDir } from '../lib/notePath';
 import { useVaultStore } from '../store/vault';
 import { useUiStore } from '../store/ui';
 import { useVault } from './useVault';
@@ -63,12 +63,7 @@ export function useFolders() {
     (folder: string) =>
       run(async (vaultPath) => {
         await deleteFolder(vaultPath, folder);
-        const root = joinPath(vaultPath, folder);
-        const { openTabs, closeTab } = useVaultStore.getState();
-        openTabs
-          .map((t) => t.note.path)
-          .filter((path) => remapPath(path, root, '') !== path)
-          .forEach(closeTab);
+        useVaultStore.getState().closeTabsUnder(joinPath(vaultPath, folder));
         useUiStore.getState().remapFolders(vaultPath, folder, null);
       }),
     [run],

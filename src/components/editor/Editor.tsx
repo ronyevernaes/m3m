@@ -9,6 +9,7 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { createLowlight, all } from 'lowlight'
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { useVault } from '../../hooks/useVault'
+import { useVaultStore } from '../../store/vault'
 import { useVaultSettingsStore } from '../../store/vaultSettings'
 import { useUiStore } from '../../store/ui'
 import { markdownToTipTap, tipTapToMarkdown } from '../../lib/markdown'
@@ -120,6 +121,8 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current)
       const delay = useVaultSettingsStore.getState().vaultSettings.autosaveDelayMs
       autoSaveTimerRef.current = setTimeout(() => {
+        // Already saved, e.g. before a move: writing again could recreate the old path.
+        if (!useVaultStore.getState().isDirty) return
         handleSaveRef.current()
       }, delay)
     }

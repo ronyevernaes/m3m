@@ -154,7 +154,9 @@ export function useVault() {
 
       try {
         const id = newUlid();
-        const { selectedFolder, setFolderExpanded } = useUiStore.getState();
+        const { selectedFolder: selected, setFolderExpanded } = useUiStore.getState();
+        // It may have been removed outside the app; do not recreate it.
+        const selectedFolder = useVaultStore.getState().folders.includes(selected) ? selected : '';
         if (selectedFolder) setFolderExpanded(vaultPath, selectedFolder, true);
         const notePath = joinPath(joinPath(vaultPath, selectedFolder), noteFileName(title, id));
 

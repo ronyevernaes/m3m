@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { NoteListItem, SearchResult, BacklinkItem, FolderStats } from '../types/note';
+import type { NoteListItem, SearchResult, BacklinkItem, FolderStats, MoveItem, MovePlan } from '../types/note';
 import type { VaultEntry, VaultList } from '../types/vault';
 import type { AppSettings, VaultSettings } from '../types/settings';
 
@@ -23,6 +23,12 @@ export const inspectFolder = (vaultPath: string, folder: string) =>
 
 export const moveNote = (vaultPath: string, path: string, folder: string) =>
   invoke<string>('move_note', { vaultPath, path, folder });
+
+export const checkVaultMove = (vaultPath: string, item: MoveItem, targetVaultId: string, targetFolder: string) =>
+  invoke<MovePlan>('check_vault_move', { vaultPath, item, targetVaultId, targetFolder });
+
+export const moveToVault = (vaultPath: string, item: MoveItem, targetVaultId: string, targetFolder: string) =>
+  invoke<void>('move_to_vault', { vaultPath, item, targetVaultId, targetFolder });
 
 export const readNote = (path: string) =>
   invoke<{ path: string; content: string }>('read_note', { path });

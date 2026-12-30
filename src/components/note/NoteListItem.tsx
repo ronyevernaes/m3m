@@ -37,6 +37,7 @@ export function NoteListItem({ note, actions, folderLabel, className, ...props }
         className="absolute right-1 top-1"
         items={[
           { label: 'Move to…', onSelect: () => actions.onMove(note) },
+          { label: 'Move to vault…', onSelect: () => actions.onMoveToVault(note) },
           { label: 'Delete', onSelect: () => actions.onDelete(note), isDanger: true },
         ]}
       />

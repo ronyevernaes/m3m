@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useVault } from './useVault';
 import { useVaultStore } from '../store/vault';
+import { useUiStore } from '../store/ui';
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
@@ -132,6 +133,20 @@ describe('useVault', () => {
 
     expect(mockInvoke).toHaveBeenCalledWith('write_note', expect.objectContaining({ content: expect.stringContaining('title: Test') }));
     expect(result.current.isDirty).toBe(false);
+  });
+
+  it('creates new notes in the selected folder, unless it is gone', async () => {
+    mockInvoke.mockResolvedValue([]);
+    useVaultStore.setState({ folders: ['work'] });
+    const { result } = renderHook(() => useVault());
+
+    for (const [selected, expected] of [['work', /^\/vault\/work\/untitled-/], ['gone', /^\/vault\/untitled-/]] as const) {
+      useUiStore.setState({ selectedFolder: selected });
+      await act(async () => {
+        await result.current.newNote();
+      });
+      expect(useVaultStore.getState().currentNote?.path).toMatch(expected);
+    }
   });
 
   it('saving a note in a folder keeps it in that folder', async () => {

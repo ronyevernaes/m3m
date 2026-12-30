@@ -9,19 +9,21 @@ import { useDragAndDrop } from '../../hooks/useDragAndDrop';
 import { useVaultStore } from '../../store/vault';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
-import type { NoteListItem } from '../../types/note';
+import type { MoveItem, NoteListItem } from '../../types/note';
 import { NoteTree } from './NoteTree';
 import { FlatNoteList } from './FlatNoteList';
 import { ViewToggle } from './ViewToggle';
 import { DeleteFolderDialog } from './DeleteFolderDialog';
 import { FolderPickerDialog } from './FolderPickerDialog';
+import { MoveToVaultDialog } from '../vault/MoveToVaultDialog';
 import type { FolderActions, FolderDraft, NoteActions } from './types';
 
 type Pending =
   | { kind: 'deleteNote'; note: NoteListItem }
   | { kind: 'moveNote'; note: NoteListItem }
   | { kind: 'deleteFolder'; folder: string }
-  | { kind: 'moveFolder'; folder: string };
+  | { kind: 'moveFolder'; folder: string }
+  | { kind: 'moveToVault'; item: MoveItem; name: string };
 
 /** The vault's notes as a tree or a flat list, with folder and note actions. */
 export function NoteBrowser({ className }: { className?: string }) {
@@ -43,6 +45,8 @@ export function NoteBrowser({ className }: { className?: string }) {
     activePath: currentNote?.path ?? null,
     onOpen: (note) => openNote(note.path),
     onMove: (note) => setPending({ kind: 'moveNote', note }),
+    onMoveToVault: (note) =>
+      setPending({ kind: 'moveToVault', item: { kind: 'note', path: note.path }, name: note.title || 'Untitled' }),
     onDelete: (note) => setPending({ kind: 'deleteNote', note }),
   };
 
@@ -55,6 +59,8 @@ export function NoteBrowser({ className }: { className?: string }) {
       if (draft?.kind === 'rename') folderOps.rename(draft.folder, name);
     },
     onMove: (folder) => setPending({ kind: 'moveFolder', folder }),
+    onMoveToVault: (folder) =>
+      setPending({ kind: 'moveToVault', item: { kind: 'folder', path: folder }, name: baseName(folder) }),
     onDelete: (folder) => setPending({ kind: 'deleteFolder', folder }),
   };
 
@@ -128,6 +134,10 @@ export function NoteBrowser({ className }: { className?: string }) {
           onPick={(folder) => { close(); folderOps.moveNoteInto(pending.note.path, folder); }}
           onClose={close}
         />
+      )}
+
+      {pending?.kind === 'moveToVault' && (
+        <MoveToVaultDialog item={pending.item} name={pending.name} onClose={close} />
       )}
 
       {pending?.kind === 'moveFolder' && (

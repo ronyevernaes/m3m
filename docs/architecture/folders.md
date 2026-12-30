@@ -13,8 +13,8 @@ Not implemented. Behaviour: [roadmap](../roadmap/p0-folders.md).
 | `delete_folder` | moves to the OS trash with the `trash` crate (no Finder "Put Back" on macOS) |
 | `inspect_folder` | note and other-file counts for the delete confirmation |
 | `move_note` | moves a note within the vault |
-| `move_note_to_vault` | moves a note to another registered vault |
-| `move_folder_to_vault` | moves a folder and its contents to another registered vault |
+| `check_vault_move` | what a move to another vault would take, and why it is blocked |
+| `move_to_vault` | moves a note, or a folder and its contents, to another registered vault |
 
 Each gets a wrapper in `src/lib/ipc.ts`. Link counts for a vault move come from `get_backlinks` and `extractWikilinkTitles`, ignoring links between notes that move together.
 
