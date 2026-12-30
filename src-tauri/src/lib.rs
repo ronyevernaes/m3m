@@ -1,8 +1,8 @@
 mod app_settings;
-mod commands;
+pub mod commands;
 pub mod frontmatter;
 pub mod indexer;
-mod models;
+pub mod models;
 pub mod registry;
 mod vault_settings;
 #[cfg(test)]

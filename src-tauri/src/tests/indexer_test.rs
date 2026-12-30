@@ -219,3 +219,73 @@ async fn remove_file_cleans_outbound_links() {
         .fetch_one(&pool).await.unwrap();
     assert_eq!(count, 0);
 }
+
+fn write_nested(dir: &TempDir, name: &str, content: &str) -> std::path::PathBuf {
+    let path = dir.path().join(name);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, content).unwrap();
+    path
+}
+
+async fn indexed_paths(pool: &SqlitePool) -> Vec<String> {
+    sqlx::query_scalar("SELECT path FROM notes ORDER BY path")
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+#[test]
+fn walk_skips_hidden_folders() {
+    let dir = TempDir::new().unwrap();
+    write_nested(&dir, "a/b/deep.md", "");
+    write_nested(&dir, ".trash/old.md", "");
+    write_nested(&dir, "a/.hidden/secret.md", "");
+
+    let files = indexer::walk_md_files(dir.path());
+
+    assert_eq!(files, vec![dir.path().join("a/b/deep.md")]);
+}
+
+#[cfg(unix)]
+#[test]
+fn walk_does_not_follow_symlinked_folders() {
+    let dir = TempDir::new().unwrap();
+    let outside = TempDir::new().unwrap();
+    write_nested(&outside, "other.md", "");
+    std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).unwrap();
+
+    assert!(indexer::walk_md_files(dir.path()).is_empty());
+}
+
+#[tokio::test]
+async fn reconcile_prunes_missing_and_hidden_rows() {
+    let (pool, _db) = pool_with_schema().await;
+    let vault = TempDir::new().unwrap();
+    write_nested(&vault, "keep.md", "");
+    write_nested(&vault, "gone/a.md", "");
+    write_nested(&vault, "later/b.md", "");
+    indexer::reconcile(&pool, vault.path()).await.unwrap();
+
+    fs::remove_dir_all(vault.path().join("gone")).unwrap();
+    fs::rename(vault.path().join("later"), vault.path().join(".later")).unwrap();
+    indexer::reconcile(&pool, vault.path()).await.unwrap();
+
+    assert_eq!(indexed_paths(&pool).await, vec!["keep.md"]);
+}
+
+#[tokio::test]
+async fn moved_note_keeps_its_links() {
+    let (pool, _db) = pool_with_schema().await;
+    let vault = TempDir::new().unwrap();
+    write_nested(&vault, "source.md", "---\nid: src\ntitle: Source\nlinks: [target]\n---\n");
+    write_nested(&vault, "target.md", "---\nid: target\ntitle: Target\n---\n");
+    indexer::reconcile(&pool, vault.path()).await.unwrap();
+
+    fs::create_dir(vault.path().join("folder")).unwrap();
+    fs::rename(vault.path().join("source.md"), vault.path().join("folder/source.md")).unwrap();
+    indexer::reconcile(&pool, vault.path()).await.unwrap();
+
+    let backlinks = indexer::get_backlinks(&pool, "target").await.unwrap();
+    assert_eq!(backlinks.len(), 1);
+    assert_eq!(backlinks[0].path, "folder/source.md");
+}

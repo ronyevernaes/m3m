@@ -42,7 +42,7 @@ pub async fn open_vault(
     let db_path = db_dir.join("index.db");
 
     let pool = indexer::open_db(&db_path).await.map_err(|e| format!("{:#}", e))?;
-    let count = match indexer::index_vault(&pool, &root).await {
+    let count = match indexer::reconcile(&pool, &root).await {
         Ok(n) => n,
         Err(e) => {
             log::warn!("Vault index incomplete for {}: {e:#}", root.display());
@@ -298,16 +298,20 @@ fn start_watcher(
     let mut watcher = notify::recommended_watcher(move |res| {
         let _ = tx.send(res);
     })?;
-    watcher.watch(&vault_root, RecursiveMode::Recursive)?;
+    // Events carry resolved paths, so compare against the resolved root.
+    let root = fs::canonicalize(&vault_root).unwrap_or(vault_root);
+    watcher.watch(&root, RecursiveMode::Recursive)?;
 
-    let root = vault_root.clone();
     tokio::spawn(async move {
         while let Some(Ok(event)) = rx.recv().await {
+            let mut folders_changed = false;
             for path in &event.paths {
-                if path.extension().and_then(|e| e.to_str()) != Some("md") {
+                if indexer::in_hidden_folder(path, &root) {
                     continue;
                 }
-                if path.to_string_lossy().contains("/.vault/") {
+                if path.extension().and_then(|e| e.to_str()) != Some("md") {
+                    // A folder that was created, renamed or removed.
+                    folders_changed |= path.is_dir() || !path.exists();
                     continue;
                 }
                 use notify::EventKind::*;
@@ -319,6 +323,9 @@ fn start_watcher(
                         let _ = indexer::index_file(&pool, path, &root).await;
                     }
                 }
+            }
+            if folders_changed {
+                let _ = indexer::reconcile(&pool, &root).await;
             }
             let _ = app_handle.emit("vault:index-updated", ());
         }

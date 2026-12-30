@@ -58,8 +58,8 @@ describe('vault store', () => {
   it('removeNoteByPath removes the matching note', () => {
     useVaultStore.setState({
       notes: [
-        { id: 'a', title: 'A', path: '/vault/a.md', modified: '', tags: [] },
-        { id: 'b', title: 'B', path: '/vault/b.md', modified: '', tags: [] },
+        { id: 'a', title: 'A', path: '/vault/a.md', folder: '', modified: '', tags: [] },
+        { id: 'b', title: 'B', path: '/vault/b.md', folder: '', modified: '', tags: [] },
       ],
     });
     useVaultStore.getState().removeNoteByPath('/vault/a.md');

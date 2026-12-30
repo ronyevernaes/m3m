@@ -18,6 +18,8 @@ export interface NoteListItem {
   id: string;
   title: string;
   path: string;
+  /** Vault-relative, `/`-separated; empty at the root. */
+  folder: string;
   modified: string;
   tags: string[];
 }

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -139,6 +141,26 @@ pub async fn index_vault(pool: &SqlitePool, vault_root: &Path) -> anyhow::Result
     Ok(count)
 }
 
+/// Brings the index in line with the files on disk: upserts every visible note and
+/// prunes rows whose file is gone or hidden. Indexing runs first so that a moved
+/// note keeps its links.
+pub async fn reconcile(pool: &SqlitePool, vault_root: &Path) -> anyhow::Result<usize> {
+    let indexed = index_vault(pool, vault_root).await;
+
+    let present: HashSet<String> = walk_md_files(vault_root)
+        .iter()
+        .map(|p| path_to_relative(p, vault_root))
+        .collect();
+    let rows: Vec<String> = sqlx::query_scalar("SELECT path FROM notes")
+        .fetch_all(pool)
+        .await?;
+    for rel in rows.iter().filter(|rel| !present.contains(*rel)) {
+        remove_file(pool, &vault_root.join(rel), vault_root).await?;
+    }
+
+    indexed
+}
+
 /// Index a single file. Skips upsert if body_hash matches (idempotent).
 /// If the file no longer exists, removes it from the index.
 pub async fn index_file(pool: &SqlitePool, path: &Path, vault_root: &Path) -> anyhow::Result<()> {
@@ -231,17 +253,21 @@ pub async fn remove_file(pool: &SqlitePool, path: &Path, vault_root: &Path) -> a
             .fetch_optional(pool)
             .await?;
 
-    if let Some(id) = note_id {
-        sqlx::query("DELETE FROM note_links WHERE source_id = ?1")
-            .bind(&id)
-            .execute(pool)
-            .await?;
-    }
-
     sqlx::query("DELETE FROM notes WHERE path = ?1")
         .bind(&rel)
         .execute(pool)
         .await?;
+
+    // A moved note may already be indexed at its new path: keep its links.
+    if let Some(id) = note_id {
+        sqlx::query(
+            "DELETE FROM note_links WHERE source_id = ?1
+             AND NOT EXISTS (SELECT 1 FROM notes WHERE id = ?1)",
+        )
+        .bind(&id)
+        .execute(pool)
+        .await?;
+    }
 
     Ok(())
 }
@@ -324,22 +350,35 @@ struct BacklinkRow {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/// Recursively collect all .md files under dir, skipping .vault/.
+/// Recursively collect all .md files under dir, skipping hidden (dot) folders.
+/// Symlinked folders are not followed.
 pub fn walk_md_files(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let Ok(entries) = fs::read_dir(dir) else { return out };
     for entry in entries.flatten() {
+        let Ok(file_type) = entry.file_type() else { continue };
         let p = entry.path();
-        if p.is_dir() {
-            if p.file_name().map(|n| n == ".vault").unwrap_or(false) {
-                continue;
+        if file_type.is_dir() {
+            if !is_hidden_name(&entry.file_name()) {
+                out.extend(walk_md_files(&p));
             }
-            out.extend(walk_md_files(&p));
-        } else if p.extension().and_then(|e| e.to_str()) == Some("md") {
+        } else if p.extension().and_then(|e| e.to_str()) == Some("md") && p.is_file() {
             out.push(p);
         }
     }
     out
+}
+
+pub fn is_hidden_name(name: &OsStr) -> bool {
+    name.to_string_lossy().starts_with('.')
+}
+
+/// True when `path` lies inside a hidden folder of the vault.
+pub fn in_hidden_folder(path: &Path, vault_root: &Path) -> bool {
+    path.strip_prefix(vault_root)
+        .ok()
+        .and_then(Path::parent)
+        .is_some_and(|parent| parent.iter().any(is_hidden_name))
 }
 
 pub fn hash_content(content: &str) -> String {

@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { listen } from '@tauri-apps/api/event';
 import { useVaultStore } from '../store/vault';
 import type { Note } from '../types/note';
-import { listNotes, readNote, writeNote, renameNote, openVault, deleteNote as deleteNoteIpc } from '../lib/ipc';
+import { listNotes, readNote, writeNote, renameNote, deleteNote as deleteNoteIpc } from '../lib/ipc';
 import { parseNote, stringifyNote } from '../lib/frontmatter';
 import { newUlid } from '../lib/ulid';
 import { extractWikilinkTitles, resolveLinksToIds } from '../lib/wikilinkSync';
+import { joinPath, noteFileName, parentDir } from '../lib/notePath';
+
+/** Where a note is saved: named after its title, in the folder it is already in. */
+function titledPath({ path, frontmatter }: Note): string {
+  return frontmatter.id
+    ? joinPath(parentDir(path), noteFileName(frontmatter.title, frontmatter.id))
+    : path;
+}
 
 export function useVault() {
   const store = useVaultStore();
@@ -25,7 +32,7 @@ export function useVault() {
   }, [store.vaultPath]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveCurrentNote = useCallback(async (bodyOverride?: string) => {
-    const { currentNote, vaultPath, setLoading, setError, setCurrentNote } = useVaultStore.getState();
+    const { currentNote, setLoading, setError, setCurrentNote } = useVaultStore.getState();
     if (!currentNote) return;
     setLoading(true);
     setError(null);
@@ -41,15 +48,7 @@ export function useVault() {
       };
       const rawContent = stringifyNote(noteToSave);
 
-      let targetPath = currentNote.path;
-      const id = noteToSave.frontmatter.id;
-      if (id && vaultPath) {
-        const title = noteToSave.frontmatter.title;
-        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
-        const filename = `${slug}-${id.slice(-8).toLowerCase()}.md`;
-        targetPath = `${vaultPath.replace(/\/$/, '')}/${filename}`;
-      }
-
+      const targetPath = titledPath(noteToSave);
       if (targetPath !== currentNote.path) {
         await renameNote(currentNote.path, targetPath);
       }
@@ -66,7 +65,7 @@ export function useVault() {
   }, [loadNotes]);
 
   const saveNoteTab = useCallback(async (note: Note) => {
-    const { vaultPath, setError, updateTabNote, setCurrentNote, activeTabPath } = useVaultStore.getState();
+    const { setError, updateTabNote, setCurrentNote, activeTabPath } = useVaultStore.getState();
     setError(null);
     try {
       const { notes } = useVaultStore.getState();
@@ -78,15 +77,7 @@ export function useVault() {
       };
       const rawContent = stringifyNote(noteToSave);
 
-      let targetPath = note.path;
-      const id = noteToSave.frontmatter.id;
-      if (id && vaultPath) {
-        const title = noteToSave.frontmatter.title;
-        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
-        const filename = `${slug}-${id.slice(-8).toLowerCase()}.md`;
-        targetPath = `${vaultPath.replace(/\/$/, '')}/${filename}`;
-      }
-
+      const targetPath = titledPath(noteToSave);
       if (targetPath !== note.path) {
         await renameNote(note.path, targetPath);
       }
@@ -149,9 +140,7 @@ export function useVault() {
 
   const newNote = useCallback(
     async (title = 'Untitled') => {
-      console.log('[newNote] called, title=', title);
       const { vaultPath, setLoading, setError, openTab } = useVaultStore.getState();
-      console.log('[newNote] vaultPath=', vaultPath);
       if (!vaultPath) {
         setError('Cannot create note: vault path is not set');
         return;
@@ -160,10 +149,7 @@ export function useVault() {
 
       try {
         const id = newUlid();
-        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
-        const filename = `${slug}-${id.slice(-8).toLowerCase()}.md`;
-        const notePath = `${vaultPath.replace(/\/$/, '')}/${filename}`;
-        console.log('[newNote] notePath=', notePath);
+        const notePath = joinPath(vaultPath, noteFileName(title, id));
 
         const now = new Date().toISOString();
         const blankNote = parseNote('', notePath);
@@ -174,7 +160,6 @@ export function useVault() {
         };
         const rawContent = stringifyNote(noteWithMeta);
         const savedNote = parseNote(rawContent, notePath);
-        console.log('[newNote] opening tab, title=', savedNote.frontmatter.title);
 
         // Show editor immediately — don't wait for disk write
         openTab(savedNote);
@@ -183,7 +168,6 @@ export function useVault() {
         await writeNote(notePath, rawContent);
         await loadNotes();
       } catch (err) {
-        console.error('[newNote] failed:', err);
         setError(String(err));
       } finally {
         setLoading(false);
@@ -203,26 +187,6 @@ export function useVault() {
       setError(String(err));
     }
   }, []);
-
-  const initVault = useCallback(async (path: string) => {
-    const { setVaultPath, setLoading, setError, setNotes } = useVaultStore.getState();
-    setVaultPath(path);
-    setLoading(true);
-    setError(null);
-    try {
-      await openVault(path);
-      const items = await listNotes(path);
-      setNotes(items);
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setLoading(false);
-    }
-    const unlisten = await listen('vault:index-updated', () => {
-      loadNotes();
-    });
-    return unlisten;
-  }, [loadNotes]);
 
   return {
     vaultPath: store.vaultPath,
@@ -246,6 +210,5 @@ export function useVault() {
     switchTab: store.setActiveTab,
     newNote,
     deleteNote,
-    initVault,
   };
 }

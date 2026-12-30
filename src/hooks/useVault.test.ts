@@ -63,8 +63,8 @@ describe('useVault', () => {
   it('deleteNote calls invoke delete_note and removes note from store', async () => {
     useVaultStore.setState({
       notes: [
-        { id: 'abc', title: 'Note A', path: '/vault/note-a.md', modified: '', tags: [] },
-        { id: 'def', title: 'Note B', path: '/vault/note-b.md', modified: '', tags: [] },
+        { id: 'abc', title: 'Note A', path: '/vault/note-a.md', folder: '', modified: '', tags: [] },
+        { id: 'def', title: 'Note B', path: '/vault/note-b.md', folder: '', modified: '', tags: [] },
       ],
       currentNote: null,
     });
@@ -87,7 +87,7 @@ describe('useVault', () => {
       body: '',
     };
     useVaultStore.setState({
-      notes: [{ id: 'abc', title: 'Note A', path: '/vault/note-a.md', modified: '', tags: [] }],
+      notes: [{ id: 'abc', title: 'Note A', path: '/vault/note-a.md', folder: '', modified: '', tags: [] }],
       currentNote: noteA,
       activeTabPath: noteA.path,
       openTabs: [{ note: noteA, isDirty: false }],
@@ -132,5 +132,25 @@ describe('useVault', () => {
 
     expect(mockInvoke).toHaveBeenCalledWith('write_note', expect.objectContaining({ content: expect.stringContaining('title: Test') }));
     expect(result.current.isDirty).toBe(false);
+  });
+
+  it('saving a note in a folder keeps it in that folder', async () => {
+    const note = {
+      path: '/vault/work/old-name.md',
+      frontmatter: { id: '01ARZ3NDEKTSV4RRFFQ69G5FAV', title: 'Plan', created: '', modified: '', tags: [], links: [] },
+      body: '',
+    };
+    useVaultStore.setState({ currentNote: note, isDirty: true });
+    mockInvoke.mockResolvedValue([]);
+
+    const { result } = renderHook(() => useVault());
+    await act(async () => {
+      await result.current.saveCurrentNote();
+    });
+
+    expect(mockInvoke).toHaveBeenCalledWith('rename_note', {
+      oldPath: '/vault/work/old-name.md',
+      newPath: '/vault/work/plan-q69g5fav.md',
+    });
   });
 });
