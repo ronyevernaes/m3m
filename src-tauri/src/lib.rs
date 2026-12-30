@@ -1,5 +1,6 @@
 mod app_settings;
 pub mod commands;
+pub mod folders;
 pub mod frontmatter;
 pub mod indexer;
 pub mod models;
@@ -46,6 +47,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::folders::list_folders,
             commands::notes::list_notes,
             commands::notes::read_note,
             commands::notes::write_note,

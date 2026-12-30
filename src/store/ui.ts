@@ -3,11 +3,21 @@ import { persist } from 'zustand/middleware';
 
 export type ContextPanelTab = 'details' | 'links' | 'insights' | 'agent' | 'outline';
 
+export type NoteView = 'tree' | 'flat';
+
 const PANEL_MIN = 180;
 const PANEL_MAX = 480;
 const clamp = (w: number) => Math.max(PANEL_MIN, Math.min(PANEL_MAX, w));
 
 interface UiState {
+  noteView: NoteView;
+  setNoteView: (view: NoteView) => void;
+  /** Expanded tree folders, per vault path. */
+  expandedFolders: Record<string, string[]>;
+  setFolderExpanded: (vaultPath: string, folder: string, expanded: boolean) => void;
+  /** Where new notes are created; empty for the vault root. */
+  selectedFolder: string;
+  setSelectedFolder: (folder: string) => void;
   selectedTag: string | null;
   setSelectedTag: (tag: string | null) => void;
   sidebarWidth: number;
@@ -32,6 +42,17 @@ interface UiState {
 export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
+      noteView: 'tree',
+      setNoteView: (noteView) => set({ noteView }),
+      expandedFolders: {},
+      setFolderExpanded: (vaultPath, folder, expanded) =>
+        set((s) => {
+          const others = (s.expandedFolders[vaultPath] ?? []).filter((f) => f !== folder);
+          const next = expanded ? [...others, folder] : others;
+          return { expandedFolders: { ...s.expandedFolders, [vaultPath]: next } };
+        }),
+      selectedFolder: '',
+      setSelectedFolder: (selectedFolder) => set({ selectedFolder }),
       selectedTag: null,
       setSelectedTag: (tag) => set({ selectedTag: tag }),
       sidebarWidth: 256,
@@ -66,6 +87,8 @@ export const useUiStore = create<UiState>()(
     {
       name: 'm3m-ui',
       partialize: (s) => ({
+        noteView: s.noteView,
+        expandedFolders: s.expandedFolders,
         sidebarWidth: s.sidebarWidth,
         contextPanelWidth: s.contextPanelWidth,
         contextPanelTab: s.contextPanelTab,

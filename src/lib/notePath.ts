@@ -11,7 +11,7 @@ export function noteFileName(title: string, id: string): string {
 }
 
 export function parentDir(path: string): string {
-  return path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')));
+  return path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'), 0));
 }
 
 export function baseName(path: string): string {

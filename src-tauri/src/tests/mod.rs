@@ -1,3 +1,4 @@
+mod folders_test;
 mod frontmatter_test;
 mod indexer_test;
 mod notes_test;

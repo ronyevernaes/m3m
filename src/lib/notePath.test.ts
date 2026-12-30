@@ -11,6 +11,7 @@ describe('notePath', () => {
   it('splits and joins paths with either separator', () => {
     expect(parentDir('/vault/a/n.md')).toBe('/vault/a');
     expect(parentDir('C:\\vault\\a\\n.md')).toBe('C:\\vault\\a');
+    expect(parentDir('top-level')).toBe('');
     expect(baseName('a/b')).toBe('b');
     expect(joinPath('/vault/', 'a/b')).toBe('/vault/a/b');
     expect(joinPath('/vault', '')).toBe('/vault');

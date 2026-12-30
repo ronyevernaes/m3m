@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useVaultStore } from '../store/vault';
+import { useUiStore } from '../store/ui';
 import type { Note } from '../types/note';
-import { listNotes, readNote, writeNote, renameNote, deleteNote as deleteNoteIpc } from '../lib/ipc';
+import { listFolders, listNotes, readNote, writeNote, renameNote, deleteNote as deleteNoteIpc } from '../lib/ipc';
 import { parseNote, stringifyNote } from '../lib/frontmatter';
 import { newUlid } from '../lib/ulid';
 import { extractWikilinkTitles, resolveLinksToIds } from '../lib/wikilinkSync';
@@ -22,8 +23,12 @@ export function useVault() {
     store.setLoading(true);
     store.setError(null);
     try {
-      const items = await listNotes(store.vaultPath);
+      const [items, folders] = await Promise.all([
+        listNotes(store.vaultPath),
+        listFolders(store.vaultPath),
+      ]);
       store.setNotes(items);
+      store.setFolders(folders);
     } catch (err) {
       store.setError(String(err));
     } finally {
@@ -149,7 +154,9 @@ export function useVault() {
 
       try {
         const id = newUlid();
-        const notePath = joinPath(vaultPath, noteFileName(title, id));
+        const { selectedFolder, setFolderExpanded } = useUiStore.getState();
+        if (selectedFolder) setFolderExpanded(vaultPath, selectedFolder, true);
+        const notePath = joinPath(joinPath(vaultPath, selectedFolder), noteFileName(title, id));
 
         const now = new Date().toISOString();
         const blankNote = parseNote('', notePath);

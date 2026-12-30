@@ -7,16 +7,18 @@ interface NoteListItemProps {
   isActive: boolean;
   onSelect: () => void;
   onDelete: () => void;
+  /** Shown under the title when the list mixes folders. */
+  folderLabel?: string;
   className?: string;
 }
 
-export function NoteListItem({ note, isActive, onSelect, onDelete, className }: NoteListItemProps) {
+export function NoteListItem({ note, isActive, onSelect, onDelete, folderLabel, className }: NoteListItemProps) {
   return (
     <li className={cn('group relative', className)}>
       <button
         onClick={onSelect}
         className={cn(
-          'w-full text-left px-4 py-1.5 text-sm font-normal truncate pr-8',
+          'w-full text-left px-4 py-1.5 text-sm font-normal pr-8',
           'transition-colors duration-150',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset',
           isActive
@@ -24,7 +26,10 @@ export function NoteListItem({ note, isActive, onSelect, onDelete, className }: 
             : 'text-foreground hover:bg-muted hover:text-foreground',
         )}
       >
-        {note.title || 'Untitled'}
+        <span className="block truncate">{note.title || 'Untitled'}</span>
+        {folderLabel && (
+          <span className="block truncate text-xs text-foreground/50">{folderLabel}</span>
+        )}
       </button>
       <button
         onClick={(e) => { e.stopPropagation(); onDelete(); }}

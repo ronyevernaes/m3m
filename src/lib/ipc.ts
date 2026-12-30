@@ -6,6 +6,9 @@ import type { AppSettings, VaultSettings } from '../types/settings';
 export const listNotes = (vaultPath: string) =>
   invoke<NoteListItem[]>('list_notes', { vaultPath });
 
+export const listFolders = (vaultPath: string) =>
+  invoke<string[]>('list_folders', { vaultPath });
+
 export const readNote = (path: string) =>
   invoke<{ path: string; content: string }>('read_note', { path });
 

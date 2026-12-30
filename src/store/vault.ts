@@ -10,6 +10,7 @@ export interface OpenTab {
 interface VaultState {
   vaultPath: string | null;
   notes: NoteListItem[];
+  folders: string[];
   currentNote: Note | null;
   isDirty: boolean;
   isLoading: boolean;
@@ -24,6 +25,7 @@ interface VaultState {
 
   setVaultPath: (path: string | null) => void;
   setNotes: (notes: NoteListItem[]) => void;
+  setFolders: (folders: string[]) => void;
   setCurrentNote: (note: Note | null) => void;
   updateCurrentNoteBody: (body: string) => void;
   updateCurrentNoteTitle: (title: string) => void;
@@ -51,6 +53,7 @@ interface VaultState {
 export const useVaultStore = create<VaultState>((set) => ({
   vaultPath: null,
   notes: [],
+  folders: [],
   currentNote: null,
   isDirty: false,
   isLoading: false,
@@ -65,6 +68,7 @@ export const useVaultStore = create<VaultState>((set) => ({
 
   setVaultPath: (path) => set({ vaultPath: path }),
   setNotes: (notes) => set({ notes }),
+  setFolders: (folders) => set({ folders }),
 
   setCurrentNote: (note) =>
     set((state) => {

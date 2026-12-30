@@ -8,14 +8,14 @@ All backend calls go through `#[tauri::command]`. The frontend has no direct fil
 
 ## Reactive updates
 
-The indexer emits `vault:index-updated`. `useVault` and `useBacklinks` listen and refresh without polling.
+The indexer emits `vault:index-updated`. `useIndexUpdates` (note list) and `useBacklinks` listen and refresh without polling.
 
 ## Stores
 
 | Store | Holds | Persisted |
 |---|---|---|
-| `store/vault.ts` | notes, open tabs, vault list | no |
-| `store/ui.ts` | panel widths and tab, search panel, collapsed sections, tours, last seen version | localStorage `m3m-ui` |
+| `store/vault.ts` | notes, folders, open tabs, vault list | no |
+| `store/ui.ts` | panel widths and tab, search panel, collapsed sections, tours, last seen version, note view, expanded folders | localStorage `m3m-ui` |
 | `store/settings.ts` | app settings | via IPC |
 | `store/vaultSettings.ts` | vault settings | via IPC |
 
