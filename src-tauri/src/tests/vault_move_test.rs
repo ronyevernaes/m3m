@@ -92,3 +92,12 @@ fn failed_copy_keeps_the_source_and_leaves_nothing_behind() {
     assert!(source.path().join("a/n.md").exists() && locked.exists());
     assert_eq!(fs::read_dir(target.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn item_matches_the_shape_the_frontend_sends() {
+    let note: Item = serde_json::from_str(r#"{"kind":"note","path":"/v/n.md"}"#).unwrap();
+    let folder: Item = serde_json::from_str(r#"{"kind":"folder","path":"a/b"}"#).unwrap();
+
+    assert!(matches!(note, Item::Note(p) if p == PathBuf::from("/v/n.md")));
+    assert!(matches!(folder, Item::Folder(p) if p == "a/b"));
+}
