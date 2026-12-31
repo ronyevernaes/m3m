@@ -9,6 +9,10 @@ bun tauri:dev
 
 `tauri:dev` passes `--features devtools`, enabling right-click "Inspect Element" without opening it automatically. Never add `devtools` to the default features or to the `tauri` dependency's feature list: production builds must compile it out.
 
+## Window settings
+
+`backgroundThrottling: "disabled"` in `tauri.conf.json` stops macOS 14+ from suspending the webview while the window is off screen, which is meant to keep its Mission Control preview from turning white. The webview keeps running while hidden.
+
 ## Updates and versioning
 
 Semantic versioning, with `release-plz`. `tauri-plugin-updater` reads `latest.json` from the latest GitHub Release and verifies signatures.
