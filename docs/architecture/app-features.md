@@ -6,6 +6,8 @@ Behaviour: [app shell](../specs/app-shell.md).
 
 `openTabs: OpenTab[]` (full `Note` + `isDirty`) and `activeTabPath` in `store/vault.ts`. Store mutations keep `currentNote` and `isDirty` in step with the active tab. `openNote()` reads from disk only for a new tab; `closeTab()` saves first; `saveAllDirtyTabs()` runs on window close. Tabs belong to one vault: `useVaultRegistry` saves and closes them before the vault is switched, replaced or removed, and stays put if a save fails. UI: `editor/TabBar.tsx`.
 
+`hooks/useTabSession.ts` records each vault's tab paths and active tab in `tabSessions` (`store/ui.ts`) as they change, and reopens them when the vault is opened. Missing files are skipped.
+
 ## Note deletion
 
 Deleting a folder is different: see [folders](folders.md).

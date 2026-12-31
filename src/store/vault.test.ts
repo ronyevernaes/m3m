@@ -98,3 +98,21 @@ describe('remapPaths', () => {
     expect(state.currentNote?.path).toBe('/vault/b/a/n.md');
   });
 });
+
+describe('restoreTabs', () => {
+  it('keeps a tab opened while restoring, and keeps it active', () => {
+    const note = (path: string) => ({
+      path,
+      frontmatter: { id: path, title: '', created: '', modified: '', tags: [], links: [] },
+      body: '',
+    });
+    useVaultStore.setState({ openTabs: [], activeTabPath: null, currentNote: null });
+    useVaultStore.getState().openTab(note('/vault/new.md'));
+
+    useVaultStore.getState().restoreTabs([note('/vault/a.md'), note('/vault/new.md')], '/vault/a.md');
+
+    const state = useVaultStore.getState();
+    expect(state.openTabs.map((t) => t.note.path)).toEqual(['/vault/a.md', '/vault/new.md']);
+    expect(state.activeTabPath).toBe('/vault/new.md');
+  });
+});

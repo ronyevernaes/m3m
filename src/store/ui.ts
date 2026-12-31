@@ -6,6 +6,11 @@ export type ContextPanelTab = 'details' | 'links' | 'insights' | 'agent' | 'outl
 
 export type NoteView = 'tree' | 'flat';
 
+export interface TabSession {
+  paths: string[];
+  active: string | null;
+}
+
 const PANEL_MIN = 180;
 const PANEL_MAX = 480;
 const clamp = (w: number) => Math.max(PANEL_MIN, Math.min(PANEL_MAX, w));
@@ -35,6 +40,9 @@ interface UiState {
   registerScrollToHeading: (fn: ((key: string) => void) | null) => void;
   collapsedSections: Record<string, string[]>;
   toggleSectionCollapsed: (noteId: string, key: string) => void;
+  /** Open tabs, per vault path. */
+  tabSessions: Record<string, TabSession>;
+  setTabSession: (vaultPath: string, session: TabSession) => void;
   completedTours: string[];
   markTourCompleted: (id: string) => void;
   resetTour: (id: string) => void;
@@ -91,6 +99,9 @@ export const useUiStore = create<UiState>()(
             : [...current, key]
           return { collapsedSections: { ...s.collapsedSections, [noteId]: next } }
         }),
+      tabSessions: {},
+      setTabSession: (vaultPath, session) =>
+        set((s) => ({ tabSessions: { ...s.tabSessions, [vaultPath]: session } })),
       completedTours: [],
       markTourCompleted: (id) =>
         set((s) => ({
@@ -111,6 +122,7 @@ export const useUiStore = create<UiState>()(
         contextPanelTab: s.contextPanelTab,
         advancedSearchOpen: s.advancedSearchOpen,
         collapsedSections: s.collapsedSections,
+        tabSessions: s.tabSessions,
         completedTours: s.completedTours,
         lastSeenVersion: s.lastSeenVersion,
       }),

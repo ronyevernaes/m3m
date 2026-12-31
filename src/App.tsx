@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useVault } from './hooks/useVault';
 import { useIndexUpdates } from './hooks/useIndexUpdates';
+import { useTabSession } from './hooks/useTabSession';
 import { useVaultRegistry } from './hooks/useVaultRegistry';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { Editor } from './components/editor/Editor';
@@ -143,6 +144,7 @@ export default function App() {
   }, [vaultPath]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useIndexUpdates(loadNotes);
+  useTabSession();
 
   // Fire the onboarding tour once, on first vault view open.
   useEffect(() => {

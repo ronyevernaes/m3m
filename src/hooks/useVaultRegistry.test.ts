@@ -216,4 +216,22 @@ describe('useVaultRegistry', () => {
 
     expect(useVaultStore.getState().openTabs).toHaveLength(1);
   });
+
+  it('openExistingVault saves and closes the tabs of the previous vault', async () => {
+    editNoteInA();
+    mockInvoke.mockImplementation(async (command) => {
+      if (command === 'pick_folder') return ENTRY_B.path;
+      if (command === 'register_vault') return ENTRY_B;
+      return command.startsWith('list_') ? [] : undefined;
+    });
+
+    const { result } = renderHook(() => useVaultRegistry());
+    await act(async () => {
+      await result.current.openExistingVault();
+    });
+
+    expect(commands()).toContain('write_note');
+    expect(useVaultStore.getState().openTabs).toEqual([]);
+    expect(useVaultStore.getState().vaultPath).toBe(ENTRY_B.path);
+  });
 });

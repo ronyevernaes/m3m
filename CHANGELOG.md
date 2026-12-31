@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tree and flat views of your notes, including notes in subfolders
 - Move notes and folders with "Move to…" or drag and drop
 - Move a note or a folder to another vault, with a warning about links that will stop working
+- Each vault reopens the tabs you had open
 
 ### Fixed
 - Saving a note that lives in a folder no longer moves it to the vault root
