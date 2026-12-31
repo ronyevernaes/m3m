@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
+import { useFlushTabs } from './useFlushTabs';
 
 interface UpdaterState {
   update: Update | null;
@@ -15,6 +16,7 @@ export function useUpdater(): UpdaterState {
   const [isInstalling, setIsInstalling] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const checked = useRef(false);
+  const flushTabs = useFlushTabs();
 
   useEffect(() => {
     if (checked.current) return;
@@ -36,12 +38,15 @@ export function useUpdater(): UpdaterState {
     if (!update) return;
     setIsInstalling(true);
     try {
-      await update.downloadAndInstall();
+      await update.download();
+      // Saved before installing: some installers close the app themselves.
+      await flushTabs();
+      await update.install();
       await relaunch();
     } catch {
       setIsInstalling(false);
     }
-  }, [update]);
+  }, [update, flushTabs]);
 
   const dismiss = useCallback(() => setDismissed(true), []);
 
