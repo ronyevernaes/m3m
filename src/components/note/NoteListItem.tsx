@@ -1,44 +1,46 @@
+import type { LiHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
-import { TrashIcon } from '../icons/TrashIcon';
+import { Menu } from '../ui/Menu';
 import type { NoteListItem as NoteListItemType } from '../../types/note';
+import type { NoteActions } from '../sidebar/types';
 
-interface NoteListItemProps {
+interface NoteListItemProps extends LiHTMLAttributes<HTMLLIElement> {
   note: NoteListItemType;
-  isActive: boolean;
-  onSelect: () => void;
-  onDelete: () => void;
-  className?: string;
+  actions: NoteActions;
+  /** Shown under the title when the list mixes folders. */
+  folderLabel?: string;
 }
 
-export function NoteListItem({ note, isActive, onSelect, onDelete, className }: NoteListItemProps) {
+export function NoteListItem({ note, actions, folderLabel, className, ...props }: NoteListItemProps) {
+  const title = note.title || 'Untitled';
+
   return (
-    <li className={cn('group relative', className)}>
+    <li className={cn('group relative', className)} {...props}>
       <button
-        onClick={onSelect}
+        onClick={() => actions.onOpen(note)}
         className={cn(
-          'w-full text-left px-4 py-1.5 text-sm font-normal truncate pr-8',
+          'w-full text-left px-4 py-1.5 text-sm font-normal pr-8',
           'transition-colors duration-150',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset',
-          isActive
+          actions.activePath === note.path
             ? 'bg-accent-subtle text-accent'
             : 'text-foreground hover:bg-muted hover:text-foreground',
         )}
       >
-        {note.title || 'Untitled'}
-      </button>
-      <button
-        onClick={(e) => { e.stopPropagation(); onDelete(); }}
-        aria-label={`Delete "${note.title || 'Untitled'}"`}
-        className={cn(
-          'absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded',
-          'opacity-0 group-hover:opacity-100 transition-opacity duration-150',
-          'text-neutral-400 hover:text-error-500 hover:bg-error-50',
-          'dark:hover:text-error-400 dark:hover:bg-error-950',
-          'focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
+        <span className="block truncate">{title}</span>
+        {folderLabel && (
+          <span className="block truncate text-xs text-foreground/50">{folderLabel}</span>
         )}
-      >
-        <TrashIcon />
       </button>
+      <Menu
+        label={`Actions for "${title}"`}
+        className="absolute right-1 top-1"
+        items={[
+          { label: 'Move to…', onSelect: () => actions.onMove(note) },
+          { label: 'Move to vault…', onSelect: () => actions.onMoveToVault(note) },
+          { label: 'Delete', onSelect: () => actions.onDelete(note), isDanger: true },
+        ]}
+      />
     </li>
   );
 }

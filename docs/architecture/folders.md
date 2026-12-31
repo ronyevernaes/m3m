@@ -1,50 +1,44 @@
-# Folders and moving notes (planned)
+# Folders and moving notes
 
-Not implemented. Behaviour: [roadmap](../roadmap/p0-folders.md).
+Behaviour: [specs](../specs/folders.md).
+
+`folders.rs` (within one vault) and `vault_move.rs` (between vaults) hold the logic, with thin commands on top.
 
 ## Commands
 
 | Command | Does |
 |---|---|
-| `list_notes` (changed) | recursive, reusing `indexer::walk_md_files`; returns each note's folder |
+| `list_notes` | recursive, reusing `indexer::walk_md_files`; returns each note's folder |
 | `list_folders` | all folders, including empty ones |
 | `create_folder` | creates a directory |
 | `move_folder` | renames or moves; a folder cannot move into itself |
-| `delete_folder` | moves to the OS trash; the crate is chosen at implementation |
+| `delete_folder` | moves to the OS trash with the `trash` crate (no Finder "Put Back" on macOS) |
+| `inspect_folder` | note and other-file counts for the delete confirmation |
 | `move_note` | moves a note within the vault |
-| `move_note_to_vault` | moves a note to another registered vault |
-| `move_folder_to_vault` | moves a folder and its contents to another registered vault |
+| `check_vault_move` | what a move to another vault would take, and why it is blocked |
+| `move_to_vault` | moves a note, or a folder and its contents, to another registered vault |
 
-Each gets a wrapper in `src/lib/ipc.ts`. Link counts for a vault move come from `get_backlinks` and `extractWikilinkTitles`, ignoring links between notes that move together.
+Each has a wrapper in `src/lib/ipc.ts`.
 
 ## Safety
 
-- Resolved paths must stay inside the source or destination vault.
-- An existing destination is refused. A case-only rename is allowed on case-insensitive filesystems.
+- Folder paths are relative and checked by `folders::resolve_inside`: no `..`, hidden names or symlinked folders.
+- An existing destination is refused, ignoring case. A case-only rename is allowed.
 - Symlinked folders are not followed; a moved symlink stays a symlink.
 - All conflicts are checked before anything moves.
-- Across filesystems: copy the whole note or folder, verify, then delete the source. If copying fails, remove the partial copy and keep the source.
+- Across filesystems: copy into a dot-prefixed staging folder, verify hashes, rename into place, then delete the source. If copying fails, the staging copy is removed and the source is kept.
 
-## Required fixes to existing code
+## Index
 
-| Where | Problem | Fix |
-|---|---|---|
-| `useVault.ts`: `saveCurrentNote`, `saveNoteTab`, `newNote` | paths are built at the vault root, so saving a note in a folder would move it | one path and slug helper that keeps the parent folder |
-| watcher in `commands/vault.rs`, `indexer::index_vault` | folder events are ignored and nothing is pruned, leaving stale rows | reconcile the index after folder operations and on open |
-| `indexer::remove_file` | deletes links by note id; if a moved note's new path is indexed first, its links are lost | delete links only when no other row has that id |
-| walker and watcher | only `.vault/` is skipped | skip every dot folder |
+Folder and move commands call `indexer::reconcile`, which indexes every visible note and then prunes rows whose file is gone or hidden. Indexing first keeps a moved note's links.
 
-## State
+## Frontend
 
-View mode and expanded folders go in `store/ui.ts`. Open tab paths are remapped after a move.
-
-## Delivery order
-
-1. Path and index fixes, recursive listing
-2. Tree and flat views
-3. Folder create, rename, move, delete
-4. Move note between folders
-5. Move note or folder to another vault
+- Paths: `lib/notePath.ts`. Note paths are native and absolute; folders are vault-relative and `/`-separated.
+- `hooks/useFolders.ts` and `hooks/useVaultMove.ts` save dirty tabs first (`useFlushTabs`) and abort if a save fails. Autosave skips a clean note, so a pending timer cannot recreate a moved file.
+- Vault move link counts: `lib/moveLinks.ts`.
+- View mode and expanded folders are persisted in `store/ui.ts`; the selected folder is not.
+- Drag and drop is HTML5 (`hooks/useDragAndDrop.ts`), so the window sets `dragDropEnabled: false` (needed on Windows).
 
 ## Cross-vault links (future, not decided)
 

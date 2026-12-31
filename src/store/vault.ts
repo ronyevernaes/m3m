@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Note, NoteListItem, Frontmatter } from '../types/note';
 import type { VaultEntry } from '../types/vault';
+import { remapPath } from '../lib/notePath';
 
 export interface OpenTab {
   note: Note;
@@ -10,6 +11,7 @@ export interface OpenTab {
 interface VaultState {
   vaultPath: string | null;
   notes: NoteListItem[];
+  folders: string[];
   currentNote: Note | null;
   isDirty: boolean;
   isLoading: boolean;
@@ -24,6 +26,7 @@ interface VaultState {
 
   setVaultPath: (path: string | null) => void;
   setNotes: (notes: NoteListItem[]) => void;
+  setFolders: (folders: string[]) => void;
   setCurrentNote: (note: Note | null) => void;
   updateCurrentNoteBody: (body: string) => void;
   updateCurrentNoteTitle: (title: string) => void;
@@ -45,12 +48,19 @@ interface VaultState {
   upsertVault: (entry: VaultEntry) => void;
   removeVaultById: (id: string) => void;
   removeNoteByPath: (path: string) => void;
+  /** Closes, without saving, the tabs of notes at or under a removed path. */
+  closeTabsUnder: (path: string) => void;
+  /** Closes every tab without saving. */
+  closeAllTabs: () => void;
+  /** Follows a moved note or folder in the open tabs. */
+  remapPaths: (from: string, to: string) => void;
   setRegistryLoading: (loading: boolean) => void;
 }
 
-export const useVaultStore = create<VaultState>((set) => ({
+export const useVaultStore = create<VaultState>((set, get) => ({
   vaultPath: null,
   notes: [],
+  folders: [],
   currentNote: null,
   isDirty: false,
   isLoading: false,
@@ -65,6 +75,7 @@ export const useVaultStore = create<VaultState>((set) => ({
 
   setVaultPath: (path) => set({ vaultPath: path }),
   setNotes: (notes) => set({ notes }),
+  setFolders: (folders) => set({ folders }),
 
   setCurrentNote: (note) =>
     set((state) => {
@@ -260,4 +271,20 @@ export const useVaultStore = create<VaultState>((set) => ({
   removeNoteByPath: (path) =>
     set((state) => ({ notes: state.notes.filter((n) => n.path !== path) })),
   setRegistryLoading: (loading) => set({ registryLoading: loading }),
+  closeTabsUnder: (path) =>
+    get()
+      .openTabs.map((t) => t.note.path)
+      .filter((tabPath) => remapPath(tabPath, path, '') !== tabPath)
+      .forEach(get().closeTab),
+  closeAllTabs: () =>
+    set({ openTabs: [], activeTabPath: null, currentNote: null, isDirty: false }),
+  remapPaths: (from, to) =>
+    set((state) => {
+      const moved = (note: Note) => ({ ...note, path: remapPath(note.path, from, to) });
+      return {
+        openTabs: state.openTabs.map((t) => ({ ...t, note: moved(t.note) })),
+        currentNote: state.currentNote && moved(state.currentNote),
+        activeTabPath: state.activeTabPath && remapPath(state.activeTabPath, from, to),
+      };
+    }),
 }));

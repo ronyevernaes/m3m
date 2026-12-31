@@ -1,10 +1,34 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { NoteListItem, SearchResult, BacklinkItem } from '../types/note';
+import type { NoteListItem, SearchResult, BacklinkItem, FolderStats, MoveItem, MovePlan } from '../types/note';
 import type { VaultEntry, VaultList } from '../types/vault';
 import type { AppSettings, VaultSettings } from '../types/settings';
 
 export const listNotes = (vaultPath: string) =>
   invoke<NoteListItem[]>('list_notes', { vaultPath });
+
+export const listFolders = (vaultPath: string) =>
+  invoke<string[]>('list_folders', { vaultPath });
+
+export const createFolder = (vaultPath: string, folder: string) =>
+  invoke<void>('create_folder', { vaultPath, folder });
+
+export const moveFolder = (vaultPath: string, from: string, to: string) =>
+  invoke<void>('move_folder', { vaultPath, from, to });
+
+export const deleteFolder = (vaultPath: string, folder: string) =>
+  invoke<void>('delete_folder', { vaultPath, folder });
+
+export const inspectFolder = (vaultPath: string, folder: string) =>
+  invoke<FolderStats>('inspect_folder', { vaultPath, folder });
+
+export const moveNote = (vaultPath: string, path: string, folder: string) =>
+  invoke<string>('move_note', { vaultPath, path, folder });
+
+export const checkVaultMove = (vaultPath: string, item: MoveItem, targetVaultId: string, targetFolder: string) =>
+  invoke<MovePlan>('check_vault_move', { vaultPath, item, targetVaultId, targetFolder });
+
+export const moveToVault = (vaultPath: string, item: MoveItem, targetVaultId: string, targetFolder: string) =>
+  invoke<void>('move_to_vault', { vaultPath, item, targetVaultId, targetFolder });
 
 export const readNote = (path: string) =>
   invoke<{ path: string; content: string }>('read_note', { path });

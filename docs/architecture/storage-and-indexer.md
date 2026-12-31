@@ -24,10 +24,10 @@ CREATE INDEX idx_note_links_target ON note_links (target_id);
 
 ## Indexing
 
-- `open_vault` indexes every `.md` file recursively, skipping `.vault/`. A content hash skips unchanged files.
-- A recursive `notify` watcher re-indexes on change and calls `remove_file` on remove events, then emits `vault:index-updated`. Indexing is idempotent.
+- `open_vault` runs `reconcile`: it indexes every `.md` file recursively, skipping dot folders, then prunes rows without a file. A content hash skips unchanged files.
+- A recursive `notify` watcher re-indexes on change and calls `remove_file` on remove events, reconciles on folder events, then emits `vault:index-updated`. Indexing is idempotent.
 - If watching fails (for example, denied permission), the vault still opens without live updates.
-- `list_notes` is separate: it reads the vault root only, directly from disk.
+- `list_notes` is separate: it walks the vault the same way, directly from disk.
 
 ## Registry
 

@@ -14,7 +14,7 @@ How the app is built. Behaviour is described in the [specs](../specs/README.md).
 | [note-metadata.md](note-metadata.md) | ids, file names, wikilinks, tags, properties |
 | [ui-components.md](ui-components.md) | styling rules and UI primitives |
 | [app-features.md](app-features.md) | tabs, deletion, PDF, tours, changelog, updates |
-| [folders.md](folders.md) | folders and moving notes (planned) |
+| [folders.md](folders.md) | folders and moving notes |
 | [testing.md](testing.md) | tests |
 | [build-and-release.md](build-and-release.md) | building, DevTools, releasing |
 | [ai.md](ai.md) | AI features (planned) |

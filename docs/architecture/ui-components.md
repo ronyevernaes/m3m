@@ -27,8 +27,11 @@
 | `TagPill` | CVA variants `default`, `interactive`, `removable` |
 | `FieldLabel` | uppercase section label |
 | `ConfirmDialog` | destructive actions |
+| `Dialog` | modal shell: title, Escape and backdrop close |
+| `Menu` | "⋯" button with a list of actions; shows on hover of a `group` parent |
+| `InlineNameInput` | naming in place; Enter commits, Escape or blur cancels |
 | `Accordion` | title, `count` badge, `defaultOpen` (true); state not persisted |
 
 ## Dialog pattern
 
-Fixed backdrop, close on backdrop `onMouseDown` and Escape, `print:hidden` where it could be open while printing. See `SettingsDialog`.
+Use `Dialog`: fixed backdrop, closes on backdrop `onMouseDown` and Escape, `print:hidden`.

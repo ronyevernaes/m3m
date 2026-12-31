@@ -3,7 +3,7 @@ import { extractWikilinkTitles, resolveLinksToIds } from './wikilinkSync';
 import type { NoteListItem } from '../types/note';
 
 function makeNote(id: string, title: string): NoteListItem {
-  return { id, title, path: `${title.toLowerCase()}.md`, modified: '', tags: [] };
+  return { id, title, path: `${title.toLowerCase()}.md`, folder: '', modified: '', tags: [] };
 }
 
 describe('extractWikilinkTitles', () => {

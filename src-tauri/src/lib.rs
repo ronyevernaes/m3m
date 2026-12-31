@@ -1,9 +1,11 @@
 mod app_settings;
-mod commands;
+pub mod commands;
+pub mod folders;
 pub mod frontmatter;
 pub mod indexer;
-mod models;
+pub mod models;
 pub mod registry;
+pub mod vault_move;
 mod vault_settings;
 #[cfg(test)]
 mod tests;
@@ -46,6 +48,14 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::folders::list_folders,
+            commands::folders::create_folder,
+            commands::folders::move_folder,
+            commands::folders::delete_folder,
+            commands::folders::inspect_folder,
+            commands::folders::move_note,
+            commands::vault_move::check_vault_move,
+            commands::vault_move::move_to_vault,
             commands::notes::list_notes,
             commands::notes::read_note,
             commands::notes::write_note,

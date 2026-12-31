@@ -1,28 +1,21 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::command;
-use crate::frontmatter;
+use crate::{frontmatter, indexer};
 use crate::models::note::{NoteListItem, RawNote};
 
 #[command]
 pub async fn list_notes(vault_path: String) -> Result<Vec<NoteListItem>, String> {
-    let path = Path::new(&vault_path);
-    let mut notes = Vec::new();
+    collect_notes(Path::new(&vault_path)).map_err(|e| e.to_string())
+}
 
-    let entries = fs::read_dir(path).map_err(|e| e.to_string())?;
-    for entry in entries.flatten() {
-        let file_path = entry.path();
-        if file_path.extension().and_then(|e| e.to_str()) != Some("md") {
-            continue;
-        }
-        // Skip anything inside .vault/
-        if file_path
-            .to_string_lossy()
-            .contains("/.vault/")
-        {
-            continue;
-        }
-        let content = fs::read_to_string(&file_path).map_err(|e| e.to_string())?;
+/// Every note in the vault, newest first. Unreadable files are left out.
+pub fn collect_notes(root: &Path) -> std::io::Result<Vec<NoteListItem>> {
+    fs::read_dir(root)?;
+
+    let mut notes = Vec::new();
+    for file_path in indexer::walk_md_files(root) {
+        let Ok(content) = fs::read_to_string(&file_path) else { continue };
         let path_str = file_path.to_string_lossy().to_string();
         let parsed = frontmatter::parse(&content);
         let title = if parsed.frontmatter.title.is_empty() {
@@ -33,6 +26,7 @@ pub async fn list_notes(vault_path: String) -> Result<Vec<NoteListItem>, String>
         notes.push(NoteListItem {
             id: parsed.frontmatter.id,
             title,
+            folder: relative_folder(&file_path, root),
             path: path_str,
             modified: parsed.frontmatter.modified,
             tags: parsed.frontmatter.tags,
@@ -41,6 +35,21 @@ pub async fn list_notes(vault_path: String) -> Result<Vec<NoteListItem>, String>
 
     notes.sort_by(|a, b| b.modified.cmp(&a.modified));
     Ok(notes)
+}
+
+/// Vault-relative folder of `path`, `/`-separated; empty at the root.
+fn relative_folder(path: &Path, root: &Path) -> String {
+    path.strip_prefix(root)
+        .ok()
+        .and_then(Path::parent)
+        .map(|parent| {
+            parent
+                .iter()
+                .map(|part| part.to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/")
+        })
+        .unwrap_or_default()
 }
 
 #[command]

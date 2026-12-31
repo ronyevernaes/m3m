@@ -1,6 +1,6 @@
-# P0: folders and moving notes
+# Folders and moving notes
 
-Design: [folders architecture](../architecture/folders.md).
+Implementation: [folders architecture](../architecture/folders.md).
 
 ## Folders
 
@@ -8,6 +8,7 @@ Design: [folders architecture](../architecture/folders.md).
 - Hidden (dot) folders are ignored.
 - Create (also nested), rename and move into another folder, with inline name inputs.
 - Invalid names are rejected, as are names that differ from a sibling only by case.
+- A folder that contains a registered vault cannot be renamed, moved or deleted.
 - Delete moves the folder and everything in it to the OS trash. The confirmation gives the note count and warns about non-markdown files.
 
 ## Tree and flat views
@@ -25,7 +26,7 @@ A new note is created in the selected folder, or at the vault root if none is se
 
 ## Move a note to another folder
 
-- "Move to…" with a searchable folder list, or drag and drop in the tree.
+- "Move to…" with a searchable folder list, or drag and drop in the tree (folders too).
 - The file name does not change and an existing file is never overwritten.
 - Links are unaffected.
 

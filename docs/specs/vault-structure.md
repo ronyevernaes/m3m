@@ -14,7 +14,7 @@ A vault is a plain folder, anywhere on the filesystem.
 
 The search index is **not** in the vault. It lives in the app data folder (see [storage and indexer](../architecture/storage-and-indexer.md)).
 
-The note list shows only the `.md` files at the vault root. The indexer also reads subfolders, so search can return notes that the list does not show.
+Folders are real directories. The sidebar and the indexer read all of them except hidden (dot) folders; symlinked folders are not followed.
 
 ## Registry
 

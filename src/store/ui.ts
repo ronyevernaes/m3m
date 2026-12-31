@@ -1,13 +1,26 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { remapPath } from '../lib/notePath';
 
 export type ContextPanelTab = 'details' | 'links' | 'insights' | 'agent' | 'outline';
+
+export type NoteView = 'tree' | 'flat';
 
 const PANEL_MIN = 180;
 const PANEL_MAX = 480;
 const clamp = (w: number) => Math.max(PANEL_MIN, Math.min(PANEL_MAX, w));
 
 interface UiState {
+  noteView: NoteView;
+  setNoteView: (view: NoteView) => void;
+  /** Expanded tree folders, per vault path. */
+  expandedFolders: Record<string, string[]>;
+  setFolderExpanded: (vaultPath: string, folder: string, expanded: boolean) => void;
+  /** Follows a moved folder, or forgets a deleted one when `to` is null. */
+  remapFolders: (vaultPath: string, from: string, to: string | null) => void;
+  /** Where new notes are created; empty for the vault root. */
+  selectedFolder: string;
+  setSelectedFolder: (folder: string) => void;
   selectedTag: string | null;
   setSelectedTag: (tag: string | null) => void;
   sidebarWidth: number;
@@ -32,6 +45,31 @@ interface UiState {
 export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
+      noteView: 'tree',
+      setNoteView: (noteView) => set({ noteView }),
+      expandedFolders: {},
+      setFolderExpanded: (vaultPath, folder, expanded) =>
+        set((s) => {
+          const others = (s.expandedFolders[vaultPath] ?? []).filter((f) => f !== folder);
+          const next = expanded ? [...others, folder] : others;
+          return { expandedFolders: { ...s.expandedFolders, [vaultPath]: next } };
+        }),
+      remapFolders: (vaultPath, from, to) =>
+        set((s) => {
+          const follow = (folder: string): string[] => {
+            const next = remapPath(folder, from, to ?? '');
+            if (next === folder) return [folder];
+            return to === null ? [] : [next];
+          };
+          const [selectedFolder = ''] = follow(s.selectedFolder);
+          const expanded = (s.expandedFolders[vaultPath] ?? []).flatMap(follow);
+          return {
+            selectedFolder,
+            expandedFolders: { ...s.expandedFolders, [vaultPath]: expanded },
+          };
+        }),
+      selectedFolder: '',
+      setSelectedFolder: (selectedFolder) => set({ selectedFolder }),
       selectedTag: null,
       setSelectedTag: (tag) => set({ selectedTag: tag }),
       sidebarWidth: 256,
@@ -66,6 +104,8 @@ export const useUiStore = create<UiState>()(
     {
       name: 'm3m-ui',
       partialize: (s) => ({
+        noteView: s.noteView,
+        expandedFolders: s.expandedFolders,
         sidebarWidth: s.sidebarWidth,
         contextPanelWidth: s.contextPanelWidth,
         contextPanelTab: s.contextPanelTab,

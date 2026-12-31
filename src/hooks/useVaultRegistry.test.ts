@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useVaultRegistry } from './useVaultRegistry';
 import { useVaultStore } from '../store/vault';
+import { parseNote } from '../lib/frontmatter';
 import type { VaultEntry, VaultList } from '../types/vault';
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -18,6 +19,15 @@ const ENTRY_A: VaultEntry = {
   lastOpened: '2025-01-01T00:00:00Z',
   color: '#a855f7',
 };
+
+/** Opens a note of vault A and leaves it with an unsaved edit. */
+function editNoteInA() {
+  useVaultStore.setState({ vaults: [ENTRY_A, ENTRY_B], activeVaultId: 'AAA', vaultPath: '/work' });
+  useVaultStore.getState().openTab(parseNote('draft', '/work/plan.md'));
+  useVaultStore.getState().updateCurrentNoteBody('edited');
+}
+
+const commands = () => mockInvoke.mock.calls.map(([command]) => command);
 
 const ENTRY_B: VaultEntry = {
   id: 'BBB',
@@ -38,6 +48,8 @@ beforeEach(() => {
     error: null,
     vaults: [],
     activeVaultId: null,
+    openTabs: [],
+    activeTabPath: null,
     registryLoading: true,
   });
 });
@@ -156,5 +168,52 @@ describe('useVaultRegistry', () => {
     expect(result.current.vaults[0].id).toBe('BBB');
     expect(result.current.activeVaultId).toBeNull();
     expect(useVaultStore.getState().vaultPath).toBeNull();
+  });
+
+  it('switchVault saves unsaved tabs, then closes every tab', async () => {
+    editNoteInA();
+    mockInvoke.mockImplementation(async (command) => (command.startsWith('list_') ? [] : undefined));
+
+    const { result } = renderHook(() => useVaultRegistry());
+    await act(async () => {
+      await result.current.switchVault('BBB');
+    });
+
+    expect(mockInvoke).toHaveBeenCalledWith('write_note', expect.objectContaining({ path: '/work/plan.md' }));
+    expect(commands().indexOf('write_note')).toBeLessThan(commands().indexOf('open_vault'));
+    expect(useVaultStore.getState().openTabs).toEqual([]);
+    expect(useVaultStore.getState().currentNote).toBeNull();
+    expect(useVaultStore.getState().vaultPath).toBe('/personal');
+  });
+
+  it.each(['switchVault', 'removeVaultEntry'] as const)(
+    '%s changes nothing when a tab cannot be saved',
+    async (action) => {
+      editNoteInA();
+      mockInvoke.mockRejectedValue('disk full');
+
+      const { result } = renderHook(() => useVaultRegistry());
+      await act(async () => {
+        await result.current[action](action === 'switchVault' ? 'BBB' : 'AAA');
+      });
+
+      expect(commands()).not.toContain('open_vault');
+      expect(commands()).not.toContain('remove_vault');
+      expect(useVaultStore.getState().vaultPath).toBe('/work');
+      expect(useVaultStore.getState().openTabs[0].isDirty).toBe(true);
+      expect(useVaultStore.getState().error).toContain('Could not save open notes');
+    },
+  );
+
+  it('switchVault to the open vault keeps its tabs', async () => {
+    editNoteInA();
+    mockInvoke.mockImplementation(async (command) => (command.startsWith('list_') ? [] : undefined));
+
+    const { result } = renderHook(() => useVaultRegistry());
+    await act(async () => {
+      await result.current.switchVault('AAA');
+    });
+
+    expect(useVaultStore.getState().openTabs).toHaveLength(1);
   });
 });
