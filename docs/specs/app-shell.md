@@ -2,7 +2,7 @@
 
 ## Note tabs
 
-Each opened note gets a tab, and switching is instant. A dot marks unsaved changes. Cmd/Ctrl+W closes the active tab. Unsaved tabs are saved when closed and when the app quits.
+Each opened note gets a tab, and switching is instant. A dot marks unsaved changes. Cmd/Ctrl+W closes the active tab. Unsaved tabs are saved when closed and when the app quits. Changing or removing the vault saves and closes its tabs; if a note cannot be saved, the vault stays open.
 
 ## Panels
 

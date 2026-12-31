@@ -50,6 +50,8 @@ interface VaultState {
   removeNoteByPath: (path: string) => void;
   /** Closes, without saving, the tabs of notes at or under a removed path. */
   closeTabsUnder: (path: string) => void;
+  /** Closes every tab without saving. */
+  closeAllTabs: () => void;
   /** Follows a moved note or folder in the open tabs. */
   remapPaths: (from: string, to: string) => void;
   setRegistryLoading: (loading: boolean) => void;
@@ -274,6 +276,8 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       .openTabs.map((t) => t.note.path)
       .filter((tabPath) => remapPath(tabPath, path, '') !== tabPath)
       .forEach(get().closeTab),
+  closeAllTabs: () =>
+    set({ openTabs: [], activeTabPath: null, currentNote: null, isDirty: false }),
   remapPaths: (from, to) =>
     set((state) => {
       const moved = (note: Note) => ({ ...note, path: remapPath(note.path, from, to) });

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Saving a note that lives in a folder no longer moves it to the vault root
 - The note list now updates when files change outside the app
+- Switching or removing a vault now saves and closes its open tabs
 
 ## [0.3.0] - 2026-06-09
 

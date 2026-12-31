@@ -12,12 +12,20 @@ import {
 } from '../lib/ipc';
 import { useVaultStore } from '../store/vault';
 import { useVaultSettingsStore } from '../store/vaultSettings';
+import { useFlushTabs } from './useFlushTabs';
 import type { VaultEntry } from '../types/vault';
 
 const PRESET_COLORS = ['#a855f7', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4'];
 
 export function useVaultRegistry() {
   const store = useVaultStore();
+  const flushTabs = useFlushTabs();
+
+  /** Tabs belong to one vault: save them while it is still loaded, then close them. */
+  const leaveVault = useCallback(async () => {
+    await flushTabs();
+    useVaultStore.getState().closeAllTabs();
+  }, [flushTabs]);
 
   const loadVaults = useCallback(async (restoreLastVault = true) => {
     store.setRegistryLoading(true);
@@ -44,13 +52,15 @@ export function useVaultRegistry() {
 
   const createNewVault = useCallback(async (name: string, path: string, color?: string): Promise<VaultEntry> => {
     const resolvedColor = color ?? PRESET_COLORS[store.vaults.length % PRESET_COLORS.length];
+    await flushTabs();
     const entry = await createVault(name, path, resolvedColor);
+    await leaveVault();
     store.upsertVault(entry);
     store.setActiveVaultId(entry.id);
     store.setVaultPath(entry.path);
     await useVaultSettingsStore.getState().loadVaultSettings(entry.path);
     return entry;
-  }, [store.vaults.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [store.vaults.length, flushTabs, leaveVault]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openExistingVault = useCallback(async (): Promise<VaultEntry | null> => {
     const path = await pickFolder();
@@ -66,17 +76,20 @@ export function useVaultRegistry() {
   const switchVault = useCallback(async (id: string) => {
     const entry = useVaultStore.getState().vaults.find((v) => v.id === id);
     if (!entry) return;
-    store.setCurrentNote(null);
     store.setError(null);
     try {
+      // Saved first so that a failure leaves the current vault untouched.
+      await flushTabs();
       await openVault(entry.path);
+      // Saves again: notes can be edited while the other vault is being indexed.
+      if (entry.path !== useVaultStore.getState().vaultPath) await leaveVault();
       store.setActiveVaultId(id);
       store.setVaultPath(entry.path);
       await useVaultSettingsStore.getState().loadVaultSettings(entry.path);
     } catch (e) {
       store.setError(`Could not open vault "${entry.name}": ${String(e)}`);
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [flushTabs, leaveVault]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const renameVaultEntry = useCallback(async (id: string, name: string) => {
     await renameVault(id, name);
@@ -85,15 +98,22 @@ export function useVaultRegistry() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const removeVaultEntry = useCallback(async (id: string) => {
+    const isActive = useVaultStore.getState().activeVaultId === id;
+    store.setError(null);
+    try {
+      if (isActive) await leaveVault();
+    } catch (e) {
+      store.setError(String(e));
+      return;
+    }
     await removeVault(id);
     store.removeVaultById(id);
-    if (useVaultStore.getState().activeVaultId === id) {
+    if (isActive) {
       store.setActiveVaultId(null);
       store.setVaultPath(null);
-      store.setCurrentNote(null);
       useVaultSettingsStore.getState().reset();
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [leaveVault]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const updateVaultColorEntry = useCallback(async (id: string, color: string) => {
     await updateVaultColor(id, color);

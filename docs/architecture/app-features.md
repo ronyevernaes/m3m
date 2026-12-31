@@ -4,7 +4,7 @@ Behaviour: [app shell](../specs/app-shell.md).
 
 ## Note tabs
 
-`openTabs: OpenTab[]` (full `Note` + `isDirty`) and `activeTabPath` in `store/vault.ts`. Store mutations keep `currentNote` and `isDirty` in step with the active tab. `openNote()` reads from disk only for a new tab; `closeTab()` saves first; `saveAllDirtyTabs()` runs on window close. UI: `editor/TabBar.tsx`.
+`openTabs: OpenTab[]` (full `Note` + `isDirty`) and `activeTabPath` in `store/vault.ts`. Store mutations keep `currentNote` and `isDirty` in step with the active tab. `openNote()` reads from disk only for a new tab; `closeTab()` saves first; `saveAllDirtyTabs()` runs on window close. Tabs belong to one vault: `useVaultRegistry` saves and closes them before the vault is switched, replaced or removed, and stays put if a save fails. UI: `editor/TabBar.tsx`.
 
 ## Note deletion
 
