@@ -3,6 +3,8 @@ pub mod commands;
 pub mod folders;
 pub mod frontmatter;
 pub mod indexer;
+#[cfg(target_os = "macos")]
+mod menu;
 pub mod models;
 pub mod registry;
 pub mod vault_move;
@@ -29,7 +31,11 @@ pub struct AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(menu::build).on_menu_event(menu::handle_event);
+
+    builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_shell::init())

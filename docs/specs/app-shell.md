@@ -2,7 +2,7 @@
 
 ## Note tabs
 
-Each opened note gets a tab, and switching is instant. A dot marks unsaved changes. Cmd/Ctrl+W closes the active tab. Unsaved tabs are saved when closed and when the app quits. Changing or removing the vault saves and closes its tabs; if a note cannot be saved, the vault stays open.
+Each opened note gets a tab, and switching is instant. A dot marks unsaved changes. Cmd/Ctrl+W closes the active tab. Unsaved tabs are saved when closed, when the app quits and before an update is installed. Quitting from the macOS Dock or logging out may skip this. Changing or removing the vault saves and closes its tabs; if a note cannot be saved, the vault stays open. Each vault remembers its open tabs and active tab, and reopens them when it is opened again, including after a restart.
 
 ## Panels
 

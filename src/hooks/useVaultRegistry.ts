@@ -66,12 +66,13 @@ export function useVaultRegistry() {
     const path = await pickFolder();
     if (!path) return null;
     const entry = await registerVault(path);
+    if (entry.path !== useVaultStore.getState().vaultPath) await leaveVault();
     store.upsertVault(entry);
     store.setActiveVaultId(entry.id);
     store.setVaultPath(entry.path);
     await useVaultSettingsStore.getState().loadVaultSettings(entry.path);
     return entry;
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [leaveVault]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const switchVault = useCallback(async (id: string) => {
     const entry = useVaultStore.getState().vaults.find((v) => v.id === id);

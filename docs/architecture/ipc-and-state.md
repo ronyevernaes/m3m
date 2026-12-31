@@ -15,7 +15,7 @@ The indexer emits `vault:index-updated`. `useIndexUpdates` (note list) and `useB
 | Store | Holds | Persisted |
 |---|---|---|
 | `store/vault.ts` | notes, folders, open tabs, vault list | no |
-| `store/ui.ts` | panel widths and tab, search panel, collapsed sections, tours, last seen version, note view, expanded folders | localStorage `m3m-ui` |
+| `store/ui.ts` | panel widths and tab, search panel, collapsed sections, tours, last seen version, note view, expanded folders, open tabs per vault | localStorage `m3m-ui` |
 | `store/settings.ts` | app settings | via IPC |
 | `store/vaultSettings.ts` | vault settings | via IPC |
 

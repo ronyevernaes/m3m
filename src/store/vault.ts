@@ -50,8 +50,10 @@ interface VaultState {
   removeNoteByPath: (path: string) => void;
   /** Closes, without saving, the tabs of notes at or under a removed path. */
   closeTabsUnder: (path: string) => void;
-  /** Closes every tab without saving. */
+  /** Closes every tab without saving, and leaves the vault they belong to. */
   closeAllTabs: () => void;
+  /** Reopens tabs ahead of any opened in the meantime, which stay active. */
+  restoreTabs: (notes: Note[], activePath: string | null) => void;
   /** Follows a moved note or folder in the open tabs. */
   remapPaths: (from: string, to: string) => void;
   setRegistryLoading: (loading: boolean) => void;
@@ -277,7 +279,19 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       .filter((tabPath) => remapPath(tabPath, path, '') !== tabPath)
       .forEach(get().closeTab),
   closeAllTabs: () =>
-    set({ openTabs: [], activeTabPath: null, currentNote: null, isDirty: false }),
+    set({ vaultPath: null, openTabs: [], activeTabPath: null, currentNote: null, isDirty: false }),
+  restoreTabs: (notes, activePath) =>
+    set((state) => {
+      const open = new Set(state.openTabs.map((t) => t.note.path));
+      const restored = notes
+        .filter((note) => !open.has(note.path))
+        .map((note) => ({ note, isDirty: false }));
+      const openTabs = [...restored, ...state.openTabs];
+      if (state.activeTabPath) return { openTabs };
+      const tab = openTabs.find((t) => t.note.path === activePath) ?? openTabs[0];
+      if (!tab) return {};
+      return { openTabs, activeTabPath: tab.note.path, currentNote: tab.note, isDirty: tab.isDirty };
+    }),
   remapPaths: (from, to) =>
     set((state) => {
       const moved = (note: Note) => ({ ...note, path: remapPath(note.path, from, to) });
