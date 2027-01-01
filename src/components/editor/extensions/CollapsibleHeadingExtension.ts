@@ -1,7 +1,7 @@
 import { Node, mergeAttributes, textblockTypeInputRule } from '@tiptap/core';
 import type { CommandProps, Editor, NodeViewRendererProps } from '@tiptap/core';
 import type { Level } from '@tiptap/extension-heading';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as PmNode } from '@tiptap/pm/model';
 import { useUiStore } from '../../../store/ui';
@@ -67,6 +67,30 @@ function buildDecorations(doc: PmNode, collapsed: Set<string>): DecorationSet {
   }
 
   return DecorationSet.create(doc, decos);
+}
+
+// Enter at the end of a folded heading would put the new line inside the hidden section.
+// A section only ends at another heading, so add a sibling heading after it instead.
+function insertHeadingAfterSection(editor: Editor, storage: CollapsibleStorage): boolean {
+  const { selection, doc, tr } = editor.state;
+  const { $from } = selection;
+  if (!selection.empty || $from.parent.type.name !== 'heading') return false;
+  if ($from.parentOffset !== $from.parent.content.size) return false;
+
+  const sections = findSections(doc);
+  const section = sections.find((s) => s.headingPos === $from.pos - $from.parentOffset - 1);
+  if (!section || !storage.collapsedSections.has(section.key)) return false;
+
+  // Keys are heading ordinals: every heading after the inserted one moves up by one.
+  const inserted = sections.filter((s) => s.headingPos < section.contentTo).length;
+  const keys = [...storage.collapsedSections].map((k) => (Number(k) >= inserted ? String(Number(k) + 1) : k));
+  storage.collapsedSections = new Set(keys);
+  useUiStore.getState().setCollapsedSections(storage.noteId, keys);
+
+  tr.insert(section.contentTo, $from.parent.type.create({ level: $from.parent.attrs.level }));
+  tr.setSelection(TextSelection.create(tr.doc, section.contentTo + 1));
+  editor.view.dispatch(tr.scrollIntoView());
+  return true;
 }
 
 function createNodeView(
@@ -195,13 +219,15 @@ export const CollapsibleHeadingExtension = Node.create({
   },
 
   addKeyboardShortcuts() {
-    return (this.options.levels as number[]).reduce(
+    const storage = this.storage as CollapsibleStorage;
+    const levelShortcuts = (this.options.levels as number[]).reduce(
       (acc: Record<string, () => boolean>, level: number) => {
         acc[`Mod-Alt-${level}`] = () => this.editor.commands.toggleHeading({ level: level as Level });
         return acc;
       },
       {},
     );
+    return { ...levelShortcuts, Enter: () => insertHeadingAfterSection(this.editor, storage) };
   },
 
   addInputRules() {

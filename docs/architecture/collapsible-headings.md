@@ -7,7 +7,8 @@
 It uses a **DOM NodeView, not React**: React NodeViews call `flushSync`, which React forbids inside the passive effects where `setContent()` runs.
 
 - The chevron is always visible, positioned in the left padding (`absolute -left-6`).
-- A plugin adds `heading-is-collapsed` to a folded heading (CSS rotates the chevron) and hides the section's blocks with `pm-section-hidden`. The document is never modified.
+- A plugin adds `heading-is-collapsed` to a folded heading (CSS rotates the chevron) and hides the section's blocks with `pm-section-hidden`. Folding never modifies the document.
+- `Enter` at the end of a folded heading inserts a sibling heading after the section (default Enter would type into hidden content) and shifts the later section keys.
 - Print CSS hides chevrons and shows hidden blocks.
 
 ## State

@@ -40,6 +40,7 @@ interface UiState {
   registerScrollToHeading: (fn: ((key: string) => void) | null) => void;
   collapsedSections: Record<string, string[]>;
   toggleSectionCollapsed: (noteId: string, key: string) => void;
+  setCollapsedSections: (noteId: string, keys: string[]) => void;
   /** Open tabs, per vault path. */
   tabSessions: Record<string, TabSession>;
   setTabSession: (vaultPath: string, session: TabSession) => void;
@@ -102,6 +103,8 @@ export const useUiStore = create<UiState>()(
       tabSessions: {},
       setTabSession: (vaultPath, session) =>
         set((s) => ({ tabSessions: { ...s.tabSessions, [vaultPath]: session } })),
+      setCollapsedSections: (noteId, keys) =>
+        set((s) => ({ collapsedSections: { ...s.collapsedSections, [noteId]: keys } })),
       completedTours: [],
       markTourCompleted: (id) =>
         set((s) => ({

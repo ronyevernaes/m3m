@@ -21,7 +21,7 @@ Images and raw HTML are not supported: they are dropped when the note is saved f
 - **Links:** `[label](url)` converts on the closing `)`; pasted URLs become links. A bubble menu opens, edits or unlinks. Cmd/Ctrl+click opens the link.
 - **Paste:** plain text is parsed as markdown. Rich text keeps its HTML formatting. A single line pasted inside a paragraph stays inline.
 - **Tables:** Tab moves between cells.
-- **Collapsible sections:** every heading has a chevron that folds the content up to the next heading of the same or higher level. The state is remembered per note; the file is not changed.
+- **Collapsible sections:** every heading has a chevron that folds the content up to the next heading of the same or higher level. The state is remembered per note; folding does not change the file. Enter at the end of a folded heading adds an empty heading of the same level after the section.
 - **Saving:** automatic after the autosave delay, or with Cmd/Ctrl+S or the Save button. The header shows "Unsaved changes" or "Saved". Changing the title renames the file.
 - **Export PDF:** opens the system print dialog with the note title as the default file name. App chrome is hidden, colours are light and collapsed sections are expanded.
 
