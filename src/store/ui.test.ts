@@ -5,6 +5,15 @@ beforeEach(() => {
   useUiStore.setState({ expandedFolders: { '/vault': ['a', 'a/b', 'ab'] }, selectedFolder: 'a/b' });
 });
 
+describe('setCollapsedSections', () => {
+  it('replaces the folded sections of one note', () => {
+    useUiStore.setState({ collapsedSections: { a: ['0'], b: ['1'] } });
+    useUiStore.getState().setCollapsedSections('a', ['2']);
+
+    expect(useUiStore.getState().collapsedSections).toEqual({ a: ['2'], b: ['1'] });
+  });
+});
+
 describe('remapFolders', () => {
   it('follows a moved folder', () => {
     useUiStore.getState().remapFolders('/vault', 'a', 'c/a');
