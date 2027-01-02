@@ -12,9 +12,11 @@ export interface BlockTarget {
   node: PmNode;
 }
 
-const isListItem = (node: PmNode) => node.type.name === 'listItem' || node.type.name === 'taskItem';
+export const isListItem = (node: PmNode) => node.type.name === 'listItem' || node.type.name === 'taskItem';
 
-const LIST_NODES = ['bulletList', 'orderedList', 'taskList'];
+export const LIST_NODES = ['bulletList', 'orderedList', 'taskList'];
+
+export const isList = (node: PmNode) => LIST_NODES.includes(node.type.name);
 
 /** The innermost list item at a position, otherwise the top-level block. Lists are not targets. */
 export function findActionTarget(doc: PmNode, pos: number, inside: number): BlockTarget | null {
