@@ -24,7 +24,13 @@ export function findActionTarget(doc: PmNode, pos: number, inside: number): Bloc
 
   // Blocks without text, such as rules, are only reported through `inside`.
   const node = inside >= 0 ? doc.nodeAt(inside) : null;
-  return node?.isBlock ? { pos: inside, node } : null;
+  if (node?.isBlock) return { pos: inside, node };
+
+  // A rule is a pixel high, so the pointer is usually in the margin next to it.
+  const { nodeBefore, nodeAfter } = $pos;
+  if (nodeAfter?.isBlock && nodeAfter.isLeaf) return { pos, node: nodeAfter };
+  if (nodeBefore?.isBlock && nodeBefore.isLeaf) return { pos: pos - nodeBefore.nodeSize, node: nodeBefore };
+  return null;
 }
 
 export function insertBelow(editor: Editor, pos: number): void {

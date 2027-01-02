@@ -60,6 +60,13 @@ describe('findActionTarget', () => {
     const pos = posOf('horizontalRule')
     expect(findActionTarget(editor.state.doc, pos, pos)?.node.type.name).toBe('horizontalRule')
   })
+
+  it('picks a rule from the margin on either side', () => {
+    makeEditor('<p>a</p><hr><p>b</p>')
+    const pos = posOf('horizontalRule')
+    expect(findActionTarget(editor.state.doc, pos, -1)?.pos).toBe(pos)
+    expect(findActionTarget(editor.state.doc, pos + 1, -1)?.pos).toBe(pos)
+  })
 })
 
 describe('insertBelow', () => {
