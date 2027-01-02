@@ -1,15 +1,13 @@
-import type { ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { cn } from '../../../lib/cn';
 
-interface NodeActionButtonProps {
+interface NodeActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
-  onClick: () => void;
   children: ReactNode;
-  className?: string;
 }
 
-export function NodeActionButton({ label, onClick, children, className }: NodeActionButtonProps) {
+export function NodeActionButton({ label, children, className, ...props }: NodeActionButtonProps) {
   return (
     <Button
       type="button"
@@ -17,8 +15,8 @@ export function NodeActionButton({ label, onClick, children, className }: NodeAc
       size="sm"
       aria-label={label}
       title={label}
-      onClick={onClick}
       className={cn('size-6 p-0', className)}
+      {...props}
     >
       {children}
     </Button>

@@ -10,6 +10,7 @@ It uses a **DOM NodeView, not React**: React NodeViews call `flushSync`, which R
 - A plugin adds `heading-is-collapsed` to a folded heading (CSS rotates the chevron) and hides the section's blocks with `pm-section-hidden`. Folding never modifies the document.
 - `Enter` at the end of a folded heading inserts a sibling heading after the section (default Enter would type into hidden content) and shifts the later section keys.
 - Anything else that adds or removes headings dispatches through `dispatchKeepingFolds`, which moves the keys and unfolds a section that would otherwise take in visible content.
+- Moves dispatch through `dispatchMovingFolds`, which follows the heading nodes (positions do not survive a move) and unfolds on the same condition.
 - Print CSS hides chevrons and shows hidden blocks.
 
 ## State
