@@ -9,6 +9,7 @@ It uses a **DOM NodeView, not React**: React NodeViews call `flushSync`, which R
 - The chevron is always visible, positioned in the left padding (`absolute -left-6`).
 - A plugin adds `heading-is-collapsed` to a folded heading (CSS rotates the chevron) and hides the section's blocks with `pm-section-hidden`. Folding never modifies the document.
 - `Enter` at the end of a folded heading inserts a sibling heading after the section (default Enter would type into hidden content) and shifts the later section keys.
+- Anything else that adds or removes headings dispatches through `dispatchKeepingFolds`, which moves the keys and unfolds a section that would otherwise take in visible content.
 - Print CSS hides chevrons and shows hidden blocks.
 
 ## State
@@ -17,7 +18,7 @@ It uses a **DOM NodeView, not React**: React NodeViews call `flushSync`, which R
 
 - Note key: `frontmatter.id ?? path`.
 - Section key: the heading's ordinal position (`'0'`, `'1'`, …), so renames and duplicate titles are safe.
-- `Editor.tsx` fills `extension.storage` **before** the `setContent` effect. The order of those two effects matters.
+- `Editor.tsx` fills `editor.storage.heading` (`extension.storage` is only a copy) **before** the `setContent` effect. The order of those two effects matters.
 
 ## Outline tab
 

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Node as PmNode } from '@tiptap/pm/model';
+import type { Transaction } from '@tiptap/pm/state';
+import { pluginKey } from '../extensions/CollapsibleHeadingExtension';
+import { findActionTarget } from './blockCommands';
 
 export interface ActionProps {
   editor: Editor;
   pos: number;
   node: PmNode;
+  className?: string;
 }
 
 export type ActionComponent = React.ComponentType<ActionProps>;
@@ -22,8 +26,17 @@ interface NodeActionsPanelProps {
   rightActions?: Partial<Record<string, ActionComponent[]>>;
 }
 
+// Match the editor's `pl-12` and `pr-6` padding.
+const LEFT_GUTTER = 48;
+const RIGHT_GUTTER = 24;
 const PANEL_WIDTH = 24; // w-6 in px
 const PANEL_HALF_HEIGHT = 12; // generous hit area around the vertically-centred button
+
+// List items are centred on their first line, not on their sub-items too.
+function anchorRect(dom: HTMLElement, node: PmNode): DOMRect {
+  const line = node.type.name === 'listItem' || node.type.name === 'taskItem' ? dom.querySelector('p') : null;
+  return (line ?? dom).getBoundingClientRect();
+}
 
 export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }: NodeActionsPanelProps) {
   const [hoveredBlock, setHoveredBlock] = useState<HoveredBlock | null>(null);
@@ -56,54 +69,58 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
     const handleMouseMove = (e: MouseEvent) => {
       const view = editor.view;
       const editorRect = view.dom.getBoundingClientRect();
+      // The editor box runs past its scroll container, under the toolbar.
+      const visibleRect = view.dom.closest('[data-editor-print-content]')?.getBoundingClientRect() ?? editorRect;
 
-      // Check if cursor is over the left action panel.
-      const block = hoveredBlockRef.current;
-      if (block) {
-        const midY = block.rect.top + block.rect.height / 2;
-        const inPanel =
-          e.clientX >= editorRect.left &&
-          e.clientX <= editorRect.left + PANEL_WIDTH &&
-          e.clientY >= midY - PANEL_HALF_HEIGHT &&
-          e.clientY <= midY + PANEL_HALF_HEIGHT;
-        if (inPanel) {
-          cancelHide();
-          return;
-        }
-      }
-
-      // Check if cursor is within the editor bounding box.
       const inEditor =
         e.clientX >= editorRect.left &&
         e.clientX <= editorRect.right &&
-        e.clientY >= editorRect.top &&
-        e.clientY <= editorRect.bottom;
+        e.clientY >= Math.max(editorRect.top, visibleRect.top) &&
+        e.clientY <= Math.min(editorRect.bottom, visibleRect.bottom);
 
       if (!inEditor) {
         scheduleHide();
         return;
       }
-
-      // Cursor is inside the editor — resolve which block it's over.
       cancelHide();
-      const result = view.posAtCoords({ left: e.clientX, top: e.clientY });
-      if (!result) return; // padding area — keep the last block visible
-      const $pos = view.state.doc.resolve(result.pos);
-      if ($pos.depth < 1) return;
-      const blockPos = $pos.before(1);
-      const blockNode = $pos.node(1);
-      const { node: domNode } = view.domAtPos(blockPos + 1);
-      let el: Node | null = domNode;
-      while (el && el.parentNode !== view.dom) {
-        el = el.parentNode;
+
+      const contentLeft = editorRect.left + LEFT_GUTTER;
+      const contentRight = editorRect.right - RIGHT_GUTTER;
+
+      // Keep the block while the pointer travels along its line to a button.
+      const block = hoveredBlockRef.current;
+      if (block && (e.clientX < contentLeft || e.clientX > contentRight)) {
+        const midY = block.rect.top + block.rect.height / 2;
+        const halfHeight = Math.max(block.rect.height / 2, PANEL_HALF_HEIGHT);
+        if (Math.abs(e.clientY - midY) <= halfHeight) return;
       }
-      if (!el) return;
-      updateBlock({ pos: blockPos, node: blockNode, rect: (el as HTMLElement).getBoundingClientRect() });
+
+      const left = Math.min(Math.max(e.clientX, contentLeft + 1), contentRight - 1);
+      const result = view.posAtCoords({ left, top: e.clientY });
+      if (!result) return; // padding area — keep the last block visible
+      const target = findActionTarget(view.state.doc, result.pos, result.inside);
+      if (!target) return;
+      const dom = view.nodeDOM(target.pos);
+      if (!(dom instanceof HTMLElement)) return;
+      updateBlock({ ...target, rect: anchorRect(dom, target.node) });
+    };
+
+    // Positions and rects go stale when the document changes, folds or scrolls.
+    const clear = () => {
+      cancelHide();
+      updateBlock(null);
+    };
+    const handleTransaction = ({ transaction }: { transaction: Transaction }) => {
+      if (transaction.docChanged || transaction.getMeta(pluginKey)) clear();
     };
 
     document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('scroll', clear, true);
+    editor.on('transaction', handleTransaction);
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('scroll', clear, true);
+      editor.off('transaction', handleTransaction);
       cancelHide();
     };
   }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -139,7 +156,7 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
       {currentRightActions.length > 0 && (
         <div
           className="fixed z-10 flex flex-col items-start w-6 -translate-y-1/2 print:hidden"
-          style={{ top: hoveredBlock.rect.top + hoveredBlock.rect.height / 2, left: editorRect.right }}
+          style={{ top: hoveredBlock.rect.top + hoveredBlock.rect.height / 2, left: editorRect.right - PANEL_WIDTH }}
           onMouseDown={(e) => e.preventDefault()}
         >
           {currentRightActions.map((ActionComp, i) => (

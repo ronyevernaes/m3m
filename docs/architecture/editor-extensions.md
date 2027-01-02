@@ -18,4 +18,4 @@ Blockquotes use StarterKit's built-in input rule; styling is `.ProseMirror block
 
 - `LinkTooltip`: a `BubbleMenu` on links (open, edit, unlink).
 - `MarkdownHelpDialog`: static content, opened from `EditorToolbar`.
-- `NodeActionsPanel` (`node-actions/`): hover panel for per-block actions, via `leftActions` / `rightActions` maps. A global `mousemove` listener finds the block with `view.posAtCoords`; `hoveredBlockRef` avoids a stale closure. No actions are registered yet. When the first heading action is added, widen editor padding to `pt-6 pr-6 pb-6 pl-12` so the panel and the fold chevron do not overlap.
+- `NodeActionsPanel` (`node-actions/`): hover panel for per-block actions, via `leftActions` / `rightActions` maps keyed by node type. A global `mousemove` listener finds the innermost list item or top-level block (`findActionTarget`); `hoveredBlockRef` avoids a stale closure. The target is cleared on document changes, folding and scrolling. `Editor.tsx` registers `InsertBelowAction` and `DeleteNodeAction`; their commands are in `blockCommands.ts`. The panels sit in the editor padding (`pl-12`, `pr-6`), left of the fold chevron.
