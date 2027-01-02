@@ -8,6 +8,14 @@ Each opened note gets a tab, and switching is instant. A dot marks unsaved chang
 
 Sidebar and context panel widths are drag-resizable (180 to 480 px) and remembered.
 
+Each panel can be pinned (the default, takes room in the layout) or unpinned with the pin button in its header. An unpinned panel leaves a thin strip at the window edge and floats over the editor:
+
+- Hovering the strip peeks the panel; it closes when the pointer leaves.
+- Clicking the strip or inside a peek, or using its shortcut, keeps it open until Escape, an outside click or the shortcut.
+- One floating panel is open at a time. The pin button pins it again.
+
+Pinned state is remembered.
+
 ## Shortcuts
 
 | Keys | Action |
@@ -15,6 +23,8 @@ Sidebar and context panel widths are drag-resizable (180 to 480 px) and remember
 | Cmd/Ctrl+S | save |
 | Cmd/Ctrl+W | close tab |
 | Cmd/Ctrl+K | focus search |
+| Cmd/Ctrl+\\ | notes panel: unpin, then open or close |
+| Cmd/Ctrl+Shift+\\ | details panel: unpin, then open or close |
 | Cmd/Ctrl+, | settings |
 | ⌘⇧V | vault switcher |
 | Cmd/Ctrl+Alt+1…6 | heading level |

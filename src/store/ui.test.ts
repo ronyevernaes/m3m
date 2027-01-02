@@ -29,3 +29,52 @@ describe('remapFolders', () => {
     expect(useUiStore.getState().selectedFolder).toBe('');
   });
 });
+
+describe('side panels', () => {
+  const state = () => useUiStore.getState();
+
+  beforeEach(() => {
+    useUiStore.setState({ pinnedPanels: { left: true, right: true }, openPanel: null });
+  });
+
+  it('unpins a pinned panel on toggle, then opens and closes it', () => {
+    state().togglePanel('left');
+    expect(state().pinnedPanels).toEqual({ left: false, right: true });
+    expect(state().openPanel).toBeNull();
+
+    state().togglePanel('left');
+    expect(state().openPanel).toEqual({ side: 'left', held: true });
+
+    state().togglePanel('left');
+    expect(state().openPanel).toBeNull();
+  });
+
+  it('never floats a pinned panel', () => {
+    state().revealPanel('left');
+    state().peekPanel('right');
+
+    expect(state().openPanel).toBeNull();
+  });
+
+  it('ends a peek but not a held panel', () => {
+    useUiStore.setState({ pinnedPanels: { left: false, right: false } });
+
+    state().peekPanel('left');
+    state().endPeek('left');
+    expect(state().openPanel).toBeNull();
+
+    state().revealPanel('left');
+    state().peekPanel('right');
+    state().endPeek('left');
+    expect(state().openPanel).toEqual({ side: 'left', held: true });
+  });
+
+  it('forgets the floating state when a panel is pinned', () => {
+    useUiStore.setState({ pinnedPanels: { left: false, right: true } });
+    state().revealPanel('left');
+
+    state().setPanelPinned('left', true);
+
+    expect(state().openPanel).toBeNull();
+  });
+});

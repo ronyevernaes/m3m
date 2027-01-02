@@ -1,6 +1,6 @@
 # Context panel
 
-A resizable right-hand panel, shown when a note is open.
+A resizable right-hand panel, shown when a note is open. It can be [pinned or floating](app-shell.md#panels).
 
 | Tab | Content |
 |---|---|

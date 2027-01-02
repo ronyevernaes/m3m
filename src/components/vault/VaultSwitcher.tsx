@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { VaultPopover } from './VaultPopover';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon';
 import { cn } from '../../lib/cn';
+import { useUiStore } from '../../store/ui';
 import type { VaultEntry } from '../../types/vault';
 
 interface VaultSwitcherProps {
@@ -32,6 +33,7 @@ export function VaultSwitcher({
     function handleKeyDown(e: KeyboardEvent) {
       if (e.metaKey && e.shiftKey && e.key === 'V') {
         e.preventDefault();
+        useUiStore.getState().revealPanel('left');
         setOpen((prev) => !prev);
       }
     }

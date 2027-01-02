@@ -100,10 +100,15 @@ export const editorOnboardingSteps: DriveStep[] = [
   },
 ];
 
+/** False when the target is missing or inside a closed floating panel. */
+function isOnScreen(step: DriveStep): boolean {
+  if (!step.element) return true;
+  const target = document.querySelector(step.element as string);
+  return target !== null && getComputedStyle(target).visibility !== 'hidden';
+}
+
 export function createEditorOnboardingDriver(onComplete: () => void) {
-  const availableSteps = editorOnboardingSteps.filter(
-    (step) => !step.element || document.querySelector(step.element as string),
-  );
+  const availableSteps = editorOnboardingSteps.filter(isOnScreen);
 
   return driver({
     steps: availableSteps,
@@ -125,9 +130,7 @@ export function createEditorOnboardingDriver(onComplete: () => void) {
 }
 
 export function createOnboardingDriver(onComplete: () => void) {
-  const availableSteps = onboardingSteps.filter(
-    (step) => !step.element || document.querySelector(step.element as string),
-  );
+  const availableSteps = onboardingSteps.filter(isOnScreen);
 
   return driver({
     steps: availableSteps,

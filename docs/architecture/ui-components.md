@@ -27,7 +27,7 @@
 | `TagPill` | CVA variants `default`, `interactive`, `removable` |
 | `FieldLabel` | uppercase section label |
 | `ConfirmDialog` | destructive actions |
-| `Dialog` | modal shell: title, Escape and backdrop close |
+| `Dialog` | modal shell: title, Escape and backdrop close; portalled to `body` |
 | `Menu` | "⋯" button with a list of actions; shows on hover of a `group` parent |
 | `InlineNameInput` | naming in place; Enter commits, Escape or blur cancels |
 | `Accordion` | title, `count` badge, `defaultOpen` (true); state not persisted |
@@ -35,3 +35,7 @@
 ## Dialog pattern
 
 Use `Dialog`: fixed backdrop, closes on backdrop `onMouseDown` and Escape, `print:hidden`.
+
+## Side panels
+
+`layout/SidePanel` wraps the sidebar and context panel, pinned or floating. Children keep their place in the tree in both modes, so panel state survives. A floating panel ignores Escape and outside clicks while an `aria-modal` element is open.

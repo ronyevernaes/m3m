@@ -14,5 +14,5 @@
 
 1. Search: whole-word only, or substring matching?
 2. What to show when the app starts with no active vault but some registered ones
-3. Movable and toggleable main panels
+3. Movable main panels
 4. Multi-language support: scope and approach
