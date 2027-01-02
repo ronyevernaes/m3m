@@ -367,6 +367,29 @@ code {
   display: none;
 }
 
+/* Where a dragged block will land. */
+.ProseMirror .pm-drop-before {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+.ProseMirror .pm-drop-after {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.ProseMirror .pm-drop-child {
+  position: relative;
+}
+
+.ProseMirror .pm-drop-child::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 1.5rem;
+  height: 2px;
+  background-color: var(--accent);
+}
+
 .ProseMirror .selectedCell {
   background-color: var(--accent-subtle);
 }

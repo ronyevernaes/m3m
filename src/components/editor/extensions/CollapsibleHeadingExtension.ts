@@ -80,21 +80,61 @@ export function isFoldedHeading(editor: Editor, pos: number): boolean {
   return !!section && !!headingStorage(editor)?.collapsedSections.has(section.key);
 }
 
+function foldedSections(editor: Editor): Section[] {
+  const collapsed = headingStorage(editor)?.collapsedSections;
+  if (!collapsed?.size) return [];
+  return findSections(editor.state.doc).filter((s) => collapsed.has(s.key));
+}
+
+function saveFolds(editor: Editor, keys: string[]): void {
+  const storage = headingStorage(editor);
+  if (!storage) return;
+  storage.collapsedSections = new Set(keys);
+  useUiStore.getState().setCollapsedSections(storage.noteId, keys);
+}
+
 // Fold keys are heading ordinals, so adding or removing a heading moves them.
 export function dispatchKeepingFolds(editor: Editor, tr: Transaction): void {
-  const storage = headingStorage(editor);
-  if (storage && storage.collapsedSections.size > 0) {
-    const folded = findSections(editor.state.doc).filter((s) => storage.collapsedSections.has(s.key));
+  const folded = foldedSections(editor);
+  if (folded.length > 0) {
     const sections = findSections(tr.doc);
-    const keys = folded.flatMap((old) => {
+    saveFolds(editor, folded.flatMap((old) => {
       const { pos, deleted } = tr.mapping.mapResult(old.headingPos);
       const section = sections.find((s) => s.headingPos === pos);
       if (deleted || !section) return [];
       // Unfold rather than let the fold take in content that is visible now.
       return section.contentTo > tr.mapping.map(old.contentTo) ? [] : [section.key];
-    });
-    storage.collapsedSections = new Set(keys);
-    useUiStore.getState().setCollapsedSections(storage.noteId, keys);
+    }));
+  }
+  editor.view.dispatch(tr);
+}
+
+function blocksBetween(doc: PmNode, from: number, to: number): PmNode[] {
+  const blocks: PmNode[] = [];
+  doc.forEach((node, offset) => {
+    if (offset >= from && offset < to) blocks.push(node);
+  });
+  return blocks;
+}
+
+// A move deletes and reinserts nodes, so positions cannot be mapped: follow the nodes themselves.
+export function dispatchMovingFolds(editor: Editor, tr: Transaction): void {
+  const { doc } = editor.state;
+  const folded = foldedSections(editor).map((s) => ({
+    heading: doc.nodeAt(s.headingPos),
+    hidden: new Set(blocksBetween(doc, s.contentFrom, s.contentTo)),
+  }));
+  if (folded.length > 0) {
+    const sections = findSections(tr.doc);
+    saveFolds(editor, folded.flatMap(({ heading, hidden }) => {
+      const section = sections.find((s) => tr.doc.nodeAt(s.headingPos) === heading);
+      if (!section) return [];
+      // The editor's own trailing empty line is not content.
+      const visible = blocksBetween(tr.doc, section.contentFrom, section.contentTo).some(
+        (n) => !hidden.has(n) && !(n === tr.doc.lastChild && n.type.name === 'paragraph' && !n.content.size),
+      );
+      return visible ? [] : [section.key];
+    }));
   }
   editor.view.dispatch(tr);
 }

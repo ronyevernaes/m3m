@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Node as PmNode } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
+import { isDraggingBlock } from '../extensions/BlockDragExtension';
 import { pluginKey } from '../extensions/CollapsibleHeadingExtension';
-import { findActionTarget } from './blockCommands';
+import { blockAtPoint, contentEdges, isOverEditor, type HoveredBlock } from './blockAtPoint';
 
 export interface ActionProps {
   editor: Editor;
@@ -14,12 +15,6 @@ export interface ActionProps {
 
 export type ActionComponent = React.ComponentType<ActionProps>;
 
-interface HoveredBlock {
-  pos: number;
-  node: PmNode;
-  rect: DOMRect;
-}
-
 interface NodeActionsPanelProps {
   editor: Editor | null;
   leftActions?: Partial<Record<string, ActionComponent[]>>;
@@ -27,12 +22,6 @@ interface NodeActionsPanelProps {
 }
 
 const PANEL_HALF_HEIGHT = 12; // generous hit area around the vertically-centred button
-
-// List items are centred on their first line, not on their sub-items too.
-function anchorRect(dom: HTMLElement, node: PmNode): DOMRect {
-  const line = node.type.name === 'listItem' || node.type.name === 'taskItem' ? dom.querySelector('p') : null;
-  return (line ?? dom).getBoundingClientRect();
-}
 
 export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }: NodeActionsPanelProps) {
   const [hoveredBlock, setHoveredBlock] = useState<HoveredBlock | null>(null);
@@ -64,26 +53,13 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
 
     const handleMouseMove = (e: MouseEvent) => {
       const view = editor.view;
-      const editorRect = view.dom.getBoundingClientRect();
-      // The editor box runs past its scroll container, under the toolbar.
-      const visibleRect = view.dom.closest('[data-editor-print-content]')?.getBoundingClientRect() ?? editorRect;
-
-      const inEditor =
-        e.clientX >= editorRect.left &&
-        e.clientX <= editorRect.right &&
-        e.clientY >= Math.max(editorRect.top, visibleRect.top) &&
-        e.clientY <= Math.min(editorRect.bottom, visibleRect.bottom);
-
-      if (!inEditor) {
+      if (!isOverEditor(view, e)) {
         scheduleHide();
         return;
       }
       cancelHide();
 
-      // Measured, as the padding is in rem and the root font size depends on the window.
-      const { paddingLeft, paddingRight } = getComputedStyle(view.dom);
-      const contentLeft = editorRect.left + (parseFloat(paddingLeft) || 0);
-      const contentRight = editorRect.right - (parseFloat(paddingRight) || 0);
+      const { left: contentLeft, right: contentRight } = contentEdges(view);
 
       // Keep the block while the pointer travels along its line to a button.
       const block = hoveredBlockRef.current;
@@ -93,14 +69,8 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
         if (Math.abs(e.clientY - midY) <= halfHeight) return;
       }
 
-      // Probe the end of the line: a list's indent belongs to the list, not to the item beside it.
-      const result = view.posAtCoords({ left: contentRight - 1, top: e.clientY });
-      if (!result) return; // padding area — keep the last block visible
-      const target = findActionTarget(view.state.doc, result.pos, result.inside);
-      if (!target) return;
-      const dom = view.nodeDOM(target.pos);
-      if (!(dom instanceof HTMLElement)) return;
-      updateBlock({ ...target, rect: anchorRect(dom, target.node) });
+      const hovered = blockAtPoint(view, e.clientY);
+      if (hovered) updateBlock(hovered); // padding area — keep the last block visible
     };
 
     // Positions and rects go stale when the document changes, folds or scrolls.
@@ -108,16 +78,20 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
       cancelHide();
       updateBlock(null);
     };
+    // The drag handle must stay mounted while the view scrolls under a drag.
+    const handleScroll = () => {
+      if (!isDraggingBlock(editor)) clear();
+    };
     const handleTransaction = ({ transaction }: { transaction: Transaction }) => {
       if (transaction.docChanged || transaction.getMeta(pluginKey)) clear();
     };
 
     document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('scroll', clear, true);
+    document.addEventListener('scroll', handleScroll, true);
     editor.on('transaction', handleTransaction);
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('scroll', clear, true);
+      document.removeEventListener('scroll', handleScroll, true);
       editor.off('transaction', handleTransaction);
       cancelHide();
     };
@@ -133,13 +107,18 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
 
   const editorRect = editor.view.dom.getBoundingClientRect();
 
+  // Cancelling mousedown keeps the editor focused, but would also stop a drag from starting.
+  const keepFocus = (e: React.MouseEvent) => {
+    if (!(e.target as Element).closest('[draggable="true"]')) e.preventDefault();
+  };
+
   return (
     <>
       {currentLeftActions.length > 0 && (
         <div
-          className="fixed z-10 flex flex-col items-end w-6 -translate-y-1/2 print:hidden"
+          className="fixed z-10 flex justify-end w-12 -translate-y-1/2 print:hidden"
           style={{ top: hoveredBlock.rect.top + hoveredBlock.rect.height / 2, left: editorRect.left }}
-          onMouseDown={(e) => e.preventDefault()}
+          onMouseDown={keepFocus}
         >
           {currentLeftActions.map((ActionComp, i) => (
             <ActionComp
@@ -155,7 +134,7 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
         <div
           className="fixed z-10 flex flex-col items-start w-6 -translate-x-full -translate-y-1/2 print:hidden"
           style={{ top: hoveredBlock.rect.top + hoveredBlock.rect.height / 2, left: editorRect.right }}
-          onMouseDown={(e) => e.preventDefault()}
+          onMouseDown={keepFocus}
         >
           {currentRightActions.map((ActionComp, i) => (
             <ActionComp

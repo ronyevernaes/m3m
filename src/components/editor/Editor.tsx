@@ -16,11 +16,13 @@ import { markdownToTipTap, tipTapToMarkdown } from '../../lib/markdown'
 import { WikilinkExtension } from './extensions/WikilinkExtension'
 import { MarkdownPasteExtension } from './extensions/MarkdownPasteExtension'
 import { JoinListsExtension } from './extensions/JoinListsExtension'
+import { BlockDragExtension } from './extensions/BlockDragExtension'
 import { EditorToolbar } from './EditorToolbar'
 import { LinkTooltip } from './LinkTooltip'
 import { NodeActionsPanel, type ActionComponent } from './node-actions/NodeActionsPanel'
 import { InsertBelowAction } from './node-actions/InsertBelowAction'
 import { DeleteNodeAction } from './node-actions/DeleteNodeAction'
+import { DragHandleAction } from './node-actions/DragHandleAction'
 import { TextSelection } from '@tiptap/pm/state'
 import { openUrl } from '../../lib/ipc'
 import { Button } from '../ui/Button'
@@ -40,10 +42,10 @@ const ACTION_NODES = [
   'taskItem',
 ]
 
-const onActionNodes = (action: ActionComponent) =>
-  Object.fromEntries(ACTION_NODES.map((name) => [name, [action]]))
+const onActionNodes = (...actions: ActionComponent[]) =>
+  Object.fromEntries(ACTION_NODES.map((name) => [name, actions]))
 
-const leftActions = onActionNodes(InsertBelowAction)
+const leftActions = onActionNodes(DragHandleAction, InsertBelowAction)
 const rightActions = onActionNodes(DeleteNodeAction)
 
 interface EditorProps {
@@ -99,13 +101,14 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
       TableCell,
       MarkdownPasteExtension,
       JoinListsExtension,
+      BlockDragExtension,
     ],
     content: '',
     onCreate() { setEditorMounted(true) },
     onDestroy() { setEditorMounted(false) },
     editorProps: {
       attributes: {
-        class: 'prose prose-neutral max-w-none focus:outline-none min-h-full pt-6 pr-6 pb-6 pl-12',
+        class: 'prose prose-neutral max-w-none focus:outline-none min-h-full pt-6 pr-6 pb-6 pl-18',
       },
       handleClick(view, pos, event) {
         if (!(event.ctrlKey || event.metaKey)) return false
