@@ -5,7 +5,8 @@ const WIKILINK_RE = /\[\[([^\]]+)\]\]/g;
 export function extractWikilinkTitles(body: string): string[] {
   const titles: string[] = [];
   for (const match of body.matchAll(WIKILINK_RE)) {
-    const title = match[1].trim();
+    // Titles are stored with Markdown escapes, e.g. [[a\*b]].
+    const title = match[1].replace(/\\([!-/:-@[-`{-~])/g, '$1').trim();
     if (title) titles.push(title);
   }
   return titles;

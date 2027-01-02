@@ -13,6 +13,10 @@ The frontend reads and writes frontmatter with `gray-matter` (`lib/frontmatter.t
 
 `[[Note Title]]` in the body is canonical. On save, `useVault.ts` uses `extractWikilinkTitles` and `resolveLinksToIds` (`lib/wikilinkSync.ts`) to rewrite `links[]`, which the indexer turns into `note_links`. Never set `links[]` by hand.
 
+### Renaming
+
+`updateCurrentNoteTitle` records the title other notes link to in the tab's `linkedTitle`. A committing save (`lib/noteSaving.ts`) saves every unsaved tab, calls `rename_wikilinks` (`wikilinks.rs`) and rereads the open notes it changed. The command edits only link titles in note bodies, outside code. `links[]` holds ids, so it does not change.
+
 ## Tags
 
 `frontmatter.tags: string[]` is the source of truth. `TagEditorSection` edits them through `addTagToCurrentNote` / `removeTagFromCurrentNote`. Suggestions come from all notes in the vault.

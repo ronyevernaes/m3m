@@ -5,6 +5,9 @@
 - `[[Note Title]]` links to a note by title (case-insensitive).
 - Typing `[[` opens autocomplete. Links render as chips, styled by whether the note exists.
 - On save, resolved targets are written to `links[]` in frontmatter.
+- Renaming a note updates the links to it in every note, once the title is committed: Enter or leaving the title field, Cmd/Ctrl+S, closing the tab, or quitting. Autosave does not.
+- Links are left as they are if another note also has the old title. An error explains why if the new title belongs to another note or contains `]`.
+- Titles changed outside the app do not update links.
 - Backlinks update live as files change.
 
 ## Tags

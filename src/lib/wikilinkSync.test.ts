@@ -23,6 +23,10 @@ describe('extractWikilinkTitles', () => {
     expect(extractWikilinkTitles('[[ Spaced Title ]]')).toEqual(['Spaced Title']);
   });
 
+  it('unescapes Markdown in titles', () => {
+    expect(extractWikilinkTitles(String.raw`[[a\*b]] [[my\_note]]`)).toEqual(['a*b', 'my_note']);
+  });
+
   it('ignores empty brackets', () => {
     expect(extractWikilinkTitles('[[]]')).toEqual([]);
   });
