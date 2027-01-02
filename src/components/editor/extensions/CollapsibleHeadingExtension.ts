@@ -4,6 +4,7 @@ import type { Level } from '@tiptap/extension-heading';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as PmNode } from '@tiptap/pm/model';
+import type { Transaction } from '@tiptap/pm/state';
 import { useUiStore } from '../../../store/ui';
 
 export const pluginKey = new PluginKey('collapsibleHeading');
@@ -69,28 +70,57 @@ function buildDecorations(doc: PmNode, collapsed: Set<string>): DecorationSet {
   return DecorationSet.create(doc, decos);
 }
 
-// Enter at the end of a folded heading would put the new line inside the hidden section.
+// `extension.storage` hands out a copy; the live object is on the editor.
+export function headingStorage(editor: Editor): CollapsibleStorage | undefined {
+  return (editor.storage as unknown as { heading?: CollapsibleStorage }).heading;
+}
+
+export function isFoldedHeading(editor: Editor, pos: number): boolean {
+  const section = findSections(editor.state.doc).find((s) => s.headingPos === pos);
+  return !!section && !!headingStorage(editor)?.collapsedSections.has(section.key);
+}
+
+// Fold keys are heading ordinals, so adding or removing a heading moves them.
+export function dispatchKeepingFolds(editor: Editor, tr: Transaction): void {
+  const storage = headingStorage(editor);
+  if (storage && storage.collapsedSections.size > 0) {
+    const folded = findSections(editor.state.doc).filter((s) => storage.collapsedSections.has(s.key));
+    const sections = findSections(tr.doc);
+    const keys = folded.flatMap((old) => {
+      const { pos, deleted } = tr.mapping.mapResult(old.headingPos);
+      const section = sections.find((s) => s.headingPos === pos);
+      if (deleted || !section) return [];
+      // Unfold rather than let the fold take in content that is visible now.
+      return section.contentTo > tr.mapping.map(old.contentTo) ? [] : [section.key];
+    });
+    storage.collapsedSections = new Set(keys);
+    useUiStore.getState().setCollapsedSections(storage.noteId, keys);
+  }
+  editor.view.dispatch(tr);
+}
+
+// A new line after a folded heading would land inside the hidden section.
 // A section only ends at another heading, so add a sibling heading after it instead.
-function insertHeadingAfterSection(editor: Editor, storage: CollapsibleStorage): boolean {
-  const { selection, doc, tr } = editor.state;
+export function insertSiblingHeading(editor: Editor, pos: number): boolean {
+  const { doc, tr } = editor.state;
+  const section = findSections(doc).find((s) => s.headingPos === pos);
+  const heading = doc.nodeAt(pos);
+  if (!section || !heading) return false;
+
+  tr.insert(section.contentTo, heading.type.create({ level: heading.attrs.level }));
+  tr.setSelection(TextSelection.create(tr.doc, section.contentTo + 1));
+  dispatchKeepingFolds(editor, tr.scrollIntoView());
+  return true;
+}
+
+function insertHeadingOnEnter(editor: Editor): boolean {
+  const { selection } = editor.state;
   const { $from } = selection;
   if (!selection.empty || $from.parent.type.name !== 'heading') return false;
   if ($from.parentOffset !== $from.parent.content.size) return false;
 
-  const sections = findSections(doc);
-  const section = sections.find((s) => s.headingPos === $from.pos - $from.parentOffset - 1);
-  if (!section || !storage.collapsedSections.has(section.key)) return false;
-
-  // Keys are heading ordinals: every heading after the inserted one moves up by one.
-  const inserted = sections.filter((s) => s.headingPos < section.contentTo).length;
-  const keys = [...storage.collapsedSections].map((k) => (Number(k) >= inserted ? String(Number(k) + 1) : k));
-  storage.collapsedSections = new Set(keys);
-  useUiStore.getState().setCollapsedSections(storage.noteId, keys);
-
-  tr.insert(section.contentTo, $from.parent.type.create({ level: $from.parent.attrs.level }));
-  tr.setSelection(TextSelection.create(tr.doc, section.contentTo + 1));
-  editor.view.dispatch(tr.scrollIntoView());
-  return true;
+  const pos = $from.before();
+  return isFoldedHeading(editor, pos) && insertSiblingHeading(editor, pos);
 }
 
 function createNodeView(
@@ -219,7 +249,6 @@ export const CollapsibleHeadingExtension = Node.create({
   },
 
   addKeyboardShortcuts() {
-    const storage = this.storage as CollapsibleStorage;
     const levelShortcuts = (this.options.levels as number[]).reduce(
       (acc: Record<string, () => boolean>, level: number) => {
         acc[`Mod-Alt-${level}`] = () => this.editor.commands.toggleHeading({ level: level as Level });
@@ -227,7 +256,7 @@ export const CollapsibleHeadingExtension = Node.create({
       },
       {},
     );
-    return { ...levelShortcuts, Enter: () => insertHeadingAfterSection(this.editor, storage) };
+    return { ...levelShortcuts, Enter: () => insertHeadingOnEnter(this.editor) };
   },
 
   addInputRules() {

@@ -17,7 +17,9 @@ import { WikilinkExtension } from './extensions/WikilinkExtension'
 import { MarkdownPasteExtension } from './extensions/MarkdownPasteExtension'
 import { EditorToolbar } from './EditorToolbar'
 import { LinkTooltip } from './LinkTooltip'
-import { NodeActionsPanel } from './node-actions/NodeActionsPanel'
+import { NodeActionsPanel, type ActionComponent } from './node-actions/NodeActionsPanel'
+import { InsertBelowAction } from './node-actions/InsertBelowAction'
+import { DeleteNodeAction } from './node-actions/DeleteNodeAction'
 import { TextSelection } from '@tiptap/pm/state'
 import { openUrl } from '../../lib/ipc'
 import { Button } from '../ui/Button'
@@ -25,6 +27,23 @@ import { GearIcon } from '../icons/GearIcon'
 import { cn } from '../../lib/cn'
 
 const lowlight = createLowlight(all)
+
+const ACTION_NODES = [
+  'paragraph',
+  'heading',
+  'codeBlock',
+  'blockquote',
+  'table',
+  'horizontalRule',
+  'listItem',
+  'taskItem',
+]
+
+const onActionNodes = (action: ActionComponent) =>
+  Object.fromEntries(ACTION_NODES.map((name) => [name, [action]]))
+
+const leftActions = onActionNodes(InsertBelowAction)
+const rightActions = onActionNodes(DeleteNodeAction)
 
 interface EditorProps {
   className?: string
@@ -84,7 +103,7 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
     onDestroy() { setEditorMounted(false) },
     editorProps: {
       attributes: {
-        class: 'prose prose-neutral max-w-none focus:outline-none min-h-full p-6',
+        class: 'prose prose-neutral max-w-none focus:outline-none min-h-full pt-6 pr-6 pb-6 pl-12',
       },
       handleClick(view, pos, event) {
         if (!(event.ctrlKey || event.metaKey)) return false
@@ -295,7 +314,7 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
         </div>
       )}
       {editor && <LinkTooltip editor={editor} />}
-      {editor && editorMounted && <NodeActionsPanel editor={editor} />}
+      {editor && editorMounted && <NodeActionsPanel editor={editor} leftActions={leftActions} rightActions={rightActions} />}
 
       {currentNote && (
         <div data-tour="editor-area" className="flex-1 overflow-y-auto" data-editor-print-content>

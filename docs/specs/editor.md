@@ -22,6 +22,9 @@ Images and raw HTML are not supported: they are dropped when the note is saved f
 - **Paste:** plain text is parsed as markdown. Rich text keeps its HTML formatting. A single line pasted inside a paragraph stays inline.
 - **Tables:** Tab moves between cells.
 - **Collapsible sections:** every heading has a chevron that folds the content up to the next heading of the same or higher level. The state is remembered per note; folding does not change the file. Enter at the end of a folded heading adds an empty heading of the same level after the section.
+- **Quick actions:** hovering a block shows **Insert line below** on its left and **Delete** on its right. In lists they act on the hovered item and its sub-items.
+  - Insert adds an empty line under the block, or an empty item (unchecked task) in a list. On a folded heading it adds a heading of the same level after the section.
+  - Delete is one click, and undo restores it. A heading is removed without its content. Folded headings have no delete button.
 - **Saving:** automatic after the autosave delay, or with Cmd/Ctrl+S or the Save button. The header shows "Unsaved changes" or "Saved". Changing the title renames the file.
 - **Export PDF:** opens the system print dialog with the note title as the default file name. App chrome is hidden, colours are light and collapsed sections are expanded.
 
