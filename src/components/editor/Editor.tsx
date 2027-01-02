@@ -1,7 +1,7 @@
 import { useEditor, EditorContent } from '@tiptap/react'
 import { StarterKit } from '@tiptap/starter-kit'
 import { LinkExtension } from './extensions/LinkExtension'
-import { CollapsibleHeadingExtension, findSections } from './extensions/CollapsibleHeadingExtension'
+import { CollapsibleHeadingExtension, findSections, headingStorage } from './extensions/CollapsibleHeadingExtension'
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight'
 import { TaskList } from '@tiptap/extension-task-list'
 import { TaskItem } from '@tiptap/extension-task-item'
@@ -178,9 +178,8 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
   useEffect(() => {
     if (!editor || editor.isDestroyed) return
     const noteId = currentNote?.frontmatter.id ?? currentNote?.path ?? ''
-    const ext = editor.extensionManager.extensions.find((e) => e.name === 'heading')
-    if (!ext) return
-    const storage = ext.storage as { collapsedSections: Set<string>; noteId: string }
+    const storage = headingStorage(editor)
+    if (!storage) return
     storage.noteId = noteId
     const persisted = useUiStore.getState().collapsedSections[noteId] ?? []
     storage.collapsedSections = new Set(persisted)
