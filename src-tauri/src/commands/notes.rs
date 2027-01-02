@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::command;
-use crate::{frontmatter, indexer};
+use crate::{frontmatter, indexer, wikilinks};
 use crate::models::note::{NoteListItem, RawNote};
 
 #[command]
@@ -99,6 +99,17 @@ fn slugify(title: &str) -> String {
 #[command]
 pub async fn rename_note(old_path: String, new_path: String) -> Result<(), String> {
     fs::rename(&old_path, &new_path).map_err(|e| e.to_string())
+}
+
+/// Points links to a renamed note at its new title. Returns the files that changed.
+#[command]
+pub async fn rename_wikilinks(
+    vault_path: String,
+    note_path: String,
+    old_title: String,
+    new_title: String,
+) -> Result<Vec<String>, String> {
+    wikilinks::rename_links(Path::new(&vault_path), Path::new(&note_path), &old_title, &new_title)
 }
 
 #[command]

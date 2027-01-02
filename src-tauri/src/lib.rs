@@ -8,6 +8,7 @@ mod menu;
 pub mod models;
 pub mod registry;
 pub mod vault_move;
+pub mod wikilinks;
 mod vault_settings;
 #[cfg(test)]
 mod tests;
@@ -67,6 +68,7 @@ pub fn run() {
             commands::notes::write_note,
             commands::notes::create_note,
             commands::notes::rename_note,
+            commands::notes::rename_wikilinks,
             commands::notes::delete_note,
             commands::vault::open_vault,
             commands::vault::list_vaults,

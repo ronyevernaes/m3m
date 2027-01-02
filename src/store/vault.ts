@@ -6,6 +6,8 @@ import { remapPath } from '../lib/notePath';
 export interface OpenTab {
   note: Note;
   isDirty: boolean;
+  /** The title other notes still link to, while a rename awaits being applied to them. */
+  linkedTitle?: string;
 }
 
 interface VaultState {
@@ -19,6 +21,8 @@ interface VaultState {
 
   openTabs: OpenTab[];
   activeTabPath: string | null;
+  /** Bumped when the open note is replaced from disk, so the editor reloads it. */
+  contentRevision: number;
 
   vaults: VaultEntry[];
   activeVaultId: string | null;
@@ -41,7 +45,12 @@ interface VaultState {
   openTab: (note: Note) => void;
   closeTab: (path: string) => void;
   setActiveTab: (path: string) => void;
-  updateTabNote: (oldPath: string, newNote: Note) => void;
+  /** Applies a save of `source`, keeping any edits made while it was being written. */
+  completeSave: (source: Note, saved: Note) => void;
+  /** Replaces a clean tab's note with a newer one from disk. */
+  reloadTabNote: (note: Note) => void;
+  /** Records that other notes now link to the open note as `title`. */
+  settleRename: (path: string, title: string) => void;
 
   setVaults: (vaults: VaultEntry[]) => void;
   setActiveVaultId: (id: string | null) => void;
@@ -70,6 +79,7 @@ export const useVaultStore = create<VaultState>((set, get) => ({
 
   openTabs: [],
   activeTabPath: null,
+  contentRevision: 0,
 
   vaults: [],
   activeVaultId: null,
@@ -116,7 +126,14 @@ export const useVaultStore = create<VaultState>((set, get) => ({
         currentNote: updatedNote,
         isDirty: true,
         openTabs: state.openTabs.map((t) =>
-          t.note.path === state.activeTabPath ? { ...t, note: updatedNote, isDirty: true } : t
+          t.note.path === state.activeTabPath
+            ? {
+                ...t,
+                note: updatedNote,
+                isDirty: true,
+                linkedTitle: t.linkedTitle ?? t.note.frontmatter.title,
+              }
+            : t
         ),
       };
     }),
@@ -243,19 +260,38 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       return { activeTabPath: path, currentNote: tab.note, isDirty: tab.isDirty };
     }),
 
-  updateTabNote: (oldPath, newNote) =>
+  completeSave: (source, saved) =>
     set((state) => {
-      const updatedTabs = state.openTabs.map((t) =>
-        t.note.path === oldPath ? { ...t, note: newNote, isDirty: false } : t
-      );
-      const isActive = state.activeTabPath === oldPath;
+      const isSource = (note: Note | null) => note?.path === source.path;
+      const tab = state.openTabs.find((t) => isSource(t.note));
+      const latest = tab?.note ?? (isSource(state.currentNote) ? state.currentNote : null);
+      if (!latest) return {};
+      const edited = latest !== source;
+      const note = edited ? { ...latest, path: saved.path } : saved;
       return {
-        openTabs: updatedTabs,
-        ...(isActive
-          ? { currentNote: newNote, isDirty: false, activeTabPath: newNote.path }
-          : {}),
+        openTabs: state.openTabs.map((t) => (t === tab ? { ...t, note, isDirty: edited } : t)),
+        ...(isSource(state.currentNote) ? { currentNote: note, isDirty: edited } : {}),
+        ...(state.activeTabPath === source.path ? { activeTabPath: note.path } : {}),
       };
     }),
+
+  reloadTabNote: (note) =>
+    set((state) => {
+      const openTabs = state.openTabs.map((t) =>
+        t.note.path === note.path ? { ...t, note } : t
+      );
+      if (state.activeTabPath !== note.path) return { openTabs };
+      return { openTabs, currentNote: note, contentRevision: state.contentRevision + 1 };
+    }),
+
+  settleRename: (path, title) =>
+    set((state) => ({
+      openTabs: state.openTabs.map((t) =>
+        t.note.path === path
+          ? { ...t, linkedTitle: t.note.frontmatter.title === title ? undefined : title }
+          : t
+      ),
+    })),
 
   setVaults: (vaults) => set({ vaults }),
   setActiveVaultId: (id) => set({ activeVaultId: id }),

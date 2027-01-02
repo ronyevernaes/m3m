@@ -8,6 +8,7 @@ src-tauri/src/
   commands/           # #[tauri::command] handlers, one file per domain
   folders.rs          # folder listing and operations; no Tauri types
   vault_move.rs       # moves between vaults; no Tauri types
+  wikilinks.rs        # updates links to a renamed note; no Tauri types
   indexer.rs          # SQLite schema, indexing, search, backlinks
   frontmatter.rs      # custom YAML frontmatter parser (read only)
   registry.rs         # registry.json; no Tauri types
@@ -22,7 +23,7 @@ src/
   hooks/              # useVault, useVaultRegistry, useFolders, useVaultMove, useIndexUpdates, useBacklinks, useSearch, useTour, useUpdater
   store/              # Zustand: vault, ui, settings, vaultSettings
   types/              # TypeScript interfaces
-  lib/                # ipc, notePath, folderTree, dragItem, moveLinks, markdown, frontmatter, wikilinkSync, tours, changelog, ulid, cn
+  lib/                # ipc, noteSaving, notePath, folderTree, dragItem, moveLinks, markdown, frontmatter, wikilinkSync, tours, changelog, ulid, cn
   index.css           # theme tokens, editor and print styles
 ```
 

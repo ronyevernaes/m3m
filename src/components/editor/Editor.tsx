@@ -119,10 +119,10 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
   })
 
   // Read directly from the editor at save time — don't rely on store body being current.
-  const handleSave = useCallback(async () => {
+  const handleSave = useCallback(async (commit = true) => {
     if (!editor || editor.isDestroyed) return
     const markdown = tipTapToMarkdown(editor.getJSON())
-    await saveCurrentNote(markdown)
+    await saveCurrentNote(markdown, { commit })
   }, [editor, saveCurrentNote])
 
   const handleSaveRef = useRef(handleSave)
@@ -142,7 +142,7 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
       autoSaveTimerRef.current = setTimeout(() => {
         // Already saved, e.g. before a move: writing again could recreate the old path.
         if (!useVaultStore.getState().isDirty) return
-        handleSaveRef.current()
+        handleSaveRef.current(false)
       }, delay)
     }
     editor.on('update', handleUpdate)
@@ -213,7 +213,9 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
     }
   }, [editor])
 
-  // Load note content into editor when the open note changes.
+  const contentRevision = useVaultStore((s) => s.contentRevision)
+
+  // Load note content into editor when the open note changes, or is reloaded from disk.
   useEffect(() => {
     if (!editor || editor.isDestroyed) return
     suppressUpdate.current = true
@@ -224,7 +226,7 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
     } finally {
       suppressUpdate.current = false
     }
-  }, [editor, currentNote?.path]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [editor, currentNote?.path, contentRevision]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -254,7 +256,7 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
             type="text"
             value={currentNote.frontmatter.title}
             onChange={(e) => updateCurrentNoteTitle(e.target.value)}
-            onBlur={handleSave}
+            onBlur={() => handleSave()}
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.currentTarget.blur()
             }}
@@ -281,7 +283,7 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
               <Button intent="ghost" size="sm" onClick={handleExportPdf} className="whitespace-nowrap">
                 Export PDF
               </Button>
-              <Button intent="primary" size="sm" onClick={handleSave}>
+              <Button intent="primary" size="sm" onClick={() => handleSave()}>
                 Save
               </Button>
             </>

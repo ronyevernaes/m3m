@@ -2,17 +2,18 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useVaultStore } from '../store/vault';
 import { useUiStore } from '../store/ui';
 import type { Note } from '../types/note';
-import { listFolders, listNotes, readNote, writeNote, renameNote, deleteNote as deleteNoteIpc } from '../lib/ipc';
+import { listFolders, listNotes, readNote, writeNote, deleteNote as deleteNoteIpc } from '../lib/ipc';
 import { parseNote, stringifyNote } from '../lib/frontmatter';
 import { newUlid } from '../lib/ulid';
-import { extractWikilinkTitles, resolveLinksToIds } from '../lib/wikilinkSync';
-import { joinPath, noteFileName, parentDir } from '../lib/notePath';
+import { joinPath, noteFileName } from '../lib/notePath';
+import { commitRename, findTab, needsSave, queueSave, writeTab } from '../lib/noteSaving';
 
-/** Where a note is saved: named after its title, in the folder it is already in. */
-function titledPath({ path, frontmatter }: Note): string {
-  return frontmatter.id
-    ? joinPath(parentDir(path), noteFileName(frontmatter.title, frontmatter.id))
-    : path;
+interface SaveOptions {
+  /** Replaces the stored body, which can lag behind the editor. */
+  body?: string;
+  commit?: boolean;
+  /** Writes even when there is nothing unsaved. */
+  force?: boolean;
 }
 
 export function useVault() {
@@ -36,70 +37,55 @@ export function useVault() {
     }
   }, [store.vaultPath]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const saveCurrentNote = useCallback(async (bodyOverride?: string) => {
-    const { currentNote, setLoading, setError, setCurrentNote } = useVaultStore.getState();
-    if (!currentNote) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const body = bodyOverride !== undefined ? bodyOverride : currentNote.body;
-      const { notes } = useVaultStore.getState();
-      const wikilinkTitles = extractWikilinkTitles(body);
-      const resolvedIds = resolveLinksToIds(wikilinkTitles, notes);
-      const noteToSave = {
-        ...currentNote,
-        body,
-        frontmatter: { ...currentNote.frontmatter, links: resolvedIds },
-      };
-      const rawContent = stringifyNote(noteToSave);
+  /**
+   * Saves one note. Committing also points other notes' links at its new title, which autosave
+   * skips because the title may be half typed.
+   */
+  const saveNote = useCallback(
+    (note: Note, { body, commit = true, force = false }: SaveOptions = {}) =>
+      queueSave(async () => {
+        // An earlier save in the queue may have renamed or cleaned the note.
+        const tab = findTab(note);
+        const source = tab?.note ?? note;
+        const pending = commit && tab?.linkedTitle !== undefined;
+        if (!force && tab && !tab.isDirty && !pending) return;
 
-      const targetPath = titledPath(noteToSave);
-      if (targetPath !== currentNote.path) {
-        await renameNote(currentNote.path, targetPath);
+        await writeTab(source, body);
+        await loadNotes();
+        if (pending && (await commitRename(source))) await loadNotes();
+      }),
+    [loadNotes],
+  );
+
+  const saveCurrentNote = useCallback(
+    async (body?: string, { commit = true }: { commit?: boolean } = {}) => {
+      const { currentNote, setLoading, setError } = useVaultStore.getState();
+      if (!currentNote) return;
+      setLoading(true);
+      setError(null);
+      try {
+        await saveNote(currentNote, { body, commit, force: true });
+      } catch (err) {
+        setError(String(err));
+      } finally {
+        setLoading(false);
       }
+    },
+    [saveNote],
+  );
 
-      await writeNote(targetPath, rawContent);
-      const updatedNote = parseNote(rawContent, targetPath);
-      setCurrentNote(updatedNote);
-      await loadNotes();
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [loadNotes]);
-
-  const saveNoteTab = useCallback(async (note: Note) => {
-    const { setError, updateTabNote, setCurrentNote, activeTabPath } = useVaultStore.getState();
-    setError(null);
-    try {
-      const { notes } = useVaultStore.getState();
-      const wikilinkTitles = extractWikilinkTitles(note.body);
-      const resolvedIds = resolveLinksToIds(wikilinkTitles, notes);
-      const noteToSave = {
-        ...note,
-        frontmatter: { ...note.frontmatter, links: resolvedIds },
-      };
-      const rawContent = stringifyNote(noteToSave);
-
-      const targetPath = titledPath(noteToSave);
-      if (targetPath !== note.path) {
-        await renameNote(note.path, targetPath);
+  const saveNoteTab = useCallback(
+    async (note: Note) => {
+      const { setError } = useVaultStore.getState();
+      setError(null);
+      try {
+        await saveNote(note);
+      } catch (err) {
+        setError(String(err));
       }
-
-      await writeNote(targetPath, rawContent);
-      const updatedNote = parseNote(rawContent, targetPath);
-
-      if (activeTabPath === note.path) {
-        setCurrentNote(updatedNote);
-      } else {
-        updateTabNote(note.path, updatedNote);
-      }
-      await loadNotes();
-    } catch (err) {
-      setError(String(err));
-    }
-  }, [loadNotes]);
+    },
+    [saveNote],
+  );
 
   const saveNoteTabRef = useRef(saveNoteTab);
   useEffect(() => { saveNoteTabRef.current = saveNoteTab; }, [saveNoteTab]);
@@ -131,16 +117,16 @@ export function useVault() {
   const closeTab = useCallback(async (path: string) => {
     const { openTabs } = useVaultStore.getState();
     const tab = openTabs.find((t) => t.note.path === path);
-    if (tab?.isDirty) {
+    if (tab && needsSave(tab)) {
       await saveNoteTabRef.current(tab.note);
     }
-    useVaultStore.getState().closeTab(path);
+    // Saving may have renamed the file.
+    useVaultStore.getState().closeTab((tab && findTab(tab.note)?.note.path) ?? path);
   }, []);
 
   const saveAllDirtyTabs = useCallback(async () => {
     const { openTabs } = useVaultStore.getState();
-    const dirtyTabs = openTabs.filter((t) => t.isDirty);
-    await Promise.all(dirtyTabs.map((t) => saveNoteTabRef.current(t.note)));
+    await Promise.all(openTabs.filter(needsSave).map((t) => saveNoteTabRef.current(t.note)));
   }, []);
 
   const newNote = useCallback(

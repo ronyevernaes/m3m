@@ -42,6 +42,9 @@ export const createNote = (vaultPath: string, title: string) =>
 export const renameNote = (oldPath: string, newPath: string) =>
   invoke<void>('rename_note', { oldPath, newPath });
 
+export const renameWikilinks = (vaultPath: string, notePath: string, oldTitle: string, newTitle: string) =>
+  invoke<string[]>('rename_wikilinks', { vaultPath, notePath, oldTitle, newTitle });
+
 export const deleteNote = (path: string) =>
   invoke<void>('delete_note', { path });
 

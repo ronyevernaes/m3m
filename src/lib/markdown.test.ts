@@ -93,3 +93,16 @@ describe('wikilink round-trip', () => {
     expect(roundtrip(md)).toBe(md);
   });
 });
+
+describe('wikilink titles with Markdown characters', () => {
+  // The form the backend writes when it renames a link.
+  it.each([
+    [String.raw`a\*b\*`, 'a*b*'],
+    [String.raw`\_x\_ \`y\``, '_x_ `y`'],
+    ['snake_case', 'snake_case'],
+    [String.raw`a \<b> \& c`, 'a <b> & c'],
+  ])('reads %s back', (written, title) => {
+    const [paragraph] = markdownToTipTap(`[[${written}]]`).content ?? [];
+    expect(paragraph.content).toEqual([{ type: 'wikilink', attrs: { title } }]);
+  });
+});

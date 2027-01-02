@@ -169,3 +169,89 @@ describe('useVault', () => {
     });
   });
 });
+
+describe('renaming a linked note', () => {
+  const makeNote = (id: string, title: string, body = '') => ({
+    path: `/vault/${title.toLowerCase()}-${id}.md`,
+    frontmatter: { id, title, created: '', modified: '', tags: [], links: [] },
+    body,
+  });
+  const target = makeNote('target01', 'Old');
+  const linker = makeNote('linker01', 'Linker', '[[Old]]');
+  const store = () => useVaultStore.getState();
+
+  /** Opens both notes, with the target active and retitled. */
+  function retitle() {
+    store().openTab(linker);
+    store().openTab(target);
+    store().updateCurrentNoteTitle('Ne');
+    store().updateCurrentNoteTitle('New');
+  }
+
+  beforeEach(() => {
+    mockInvoke.mockImplementation(async (command, args) => {
+      if (command === 'rename_wikilinks') return [linker.path];
+      if (command === 'read_note') {
+        const { path } = args as { path: string };
+        return { path, content: '---\nid: linker01\ntitle: Linker\n---\n[[New]]\n' };
+      }
+      return command.startsWith('list_') ? [] : undefined;
+    });
+  });
+
+  it('leaves links alone on autosave', async () => {
+    retitle();
+    const { result } = renderHook(() => useVault());
+    await act(() => result.current.saveCurrentNote(undefined, { commit: false }));
+
+    expect(mockInvoke).not.toHaveBeenCalledWith('rename_wikilinks', expect.anything());
+    expect(store().openTabs[1].linkedTitle).toBe('Old');
+  });
+
+  it('updates links and open notes when the title is committed after an autosave', async () => {
+    retitle();
+    const { result } = renderHook(() => useVault());
+    await act(() => result.current.saveCurrentNote(undefined, { commit: false }));
+    await act(() => result.current.saveAllDirtyTabs());
+
+    expect(mockInvoke).toHaveBeenCalledWith('rename_wikilinks', {
+      vaultPath: '/vault',
+      notePath: '/vault/new-target01.md',
+      oldTitle: 'Old',
+      newTitle: 'New',
+    });
+    expect(store().openTabs[0].note.body.trim()).toBe('[[New]]');
+    expect(store().openTabs[1].linkedTitle).toBeUndefined();
+  });
+
+  it('reloads the editor when the open note was rewritten', async () => {
+    retitle();
+    const { result } = renderHook(() => useVault());
+    const saving = result.current.saveCurrentNote();
+    // The user switches to the linking note while the save is running.
+    store().setActiveTab(linker.path);
+    await act(() => saving);
+
+    expect(store().activeTabPath).toBe(linker.path);
+    expect(store().currentNote?.body.trim()).toBe('[[New]]');
+    expect(store().contentRevision).toBeGreaterThan(0);
+  });
+
+  it('saves an unsaved linking note before rewriting it, keeping its backlink', async () => {
+    store().openTab(linker);
+    store().updateCurrentNoteBody('draft [[Old]]');
+    store().openTab(target);
+    store().updateCurrentNoteTitle('New');
+
+    const { result } = renderHook(() => useVault());
+    await act(() => result.current.saveCurrentNote());
+
+    const commands = mockInvoke.mock.calls.map(([command]) => command);
+    const draft = mockInvoke.mock.calls.findIndex(
+      ([command, args]) => command === 'write_note' && JSON.stringify(args).includes('draft'),
+    );
+    expect(draft).toBeGreaterThan(-1);
+    expect(draft).toBeLessThan(commands.indexOf('rename_wikilinks'));
+    expect(JSON.stringify(mockInvoke.mock.calls[draft][1])).toContain('target01');
+  });
+});
