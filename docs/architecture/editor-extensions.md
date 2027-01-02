@@ -8,6 +8,7 @@ Configured in `src/components/editor/Editor.tsx`. Extensions are in `components/
 | `WikilinkExtension` | inline atom node, chip view, `[[` autocomplete |
 | `LinkExtension` | extends TipTap Link: input rule on `)`, URL paste rule |
 | `MarkdownPasteExtension` | parses plain-text pastes, see [markdown](markdown.md) |
+| `JoinListsExtension` | joins same-type lists that an edit makes adjacent; skips undo/redo and note loading (`setContent` with `emitUpdate: false`) |
 | `CodeBlockLowlight` | highlighted code blocks |
 | `TaskList`, `TaskItem` | nested task lists |
 | `Table`, `TableRow`, `TableHeader`, `TableCell` | named exports of `@tiptap/extension-table`; `resizable: false` |
