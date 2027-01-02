@@ -26,10 +26,6 @@ interface NodeActionsPanelProps {
   rightActions?: Partial<Record<string, ActionComponent[]>>;
 }
 
-// Match the editor's `pl-12` and `pr-6` padding.
-const LEFT_GUTTER = 48;
-const RIGHT_GUTTER = 24;
-const PANEL_WIDTH = 24; // w-6 in px
 const PANEL_HALF_HEIGHT = 12; // generous hit area around the vertically-centred button
 
 // List items are centred on their first line, not on their sub-items too.
@@ -84,8 +80,10 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
       }
       cancelHide();
 
-      const contentLeft = editorRect.left + LEFT_GUTTER;
-      const contentRight = editorRect.right - RIGHT_GUTTER;
+      // Measured, as the padding is in rem and the root font size depends on the window.
+      const { paddingLeft, paddingRight } = getComputedStyle(view.dom);
+      const contentLeft = editorRect.left + (parseFloat(paddingLeft) || 0);
+      const contentRight = editorRect.right - (parseFloat(paddingRight) || 0);
 
       // Keep the block while the pointer travels along its line to a button.
       const block = hoveredBlockRef.current;
@@ -155,8 +153,8 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
       )}
       {currentRightActions.length > 0 && (
         <div
-          className="fixed z-10 flex flex-col items-start w-6 -translate-y-1/2 print:hidden"
-          style={{ top: hoveredBlock.rect.top + hoveredBlock.rect.height / 2, left: editorRect.right - PANEL_WIDTH }}
+          className="fixed z-10 flex flex-col items-start w-6 -translate-x-full -translate-y-1/2 print:hidden"
+          style={{ top: hoveredBlock.rect.top + hoveredBlock.rect.height / 2, left: editorRect.right }}
           onMouseDown={(e) => e.preventDefault()}
         >
           {currentRightActions.map((ActionComp, i) => (
