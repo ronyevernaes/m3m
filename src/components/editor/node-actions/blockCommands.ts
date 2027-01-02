@@ -14,17 +14,22 @@ export interface BlockTarget {
 
 const isListItem = (node: PmNode) => node.type.name === 'listItem' || node.type.name === 'taskItem';
 
-/** The innermost list item at a position, otherwise the top-level block. */
+const LIST_NODES = ['bulletList', 'orderedList', 'taskList'];
+
+/** The innermost list item at a position, otherwise the top-level block. Lists are not targets. */
 export function findActionTarget(doc: PmNode, pos: number, inside: number): BlockTarget | null {
   const $pos = doc.resolve(pos);
   for (let depth = $pos.depth; depth > 0; depth--) {
     if (isListItem($pos.node(depth))) return { pos: $pos.before(depth), node: $pos.node(depth) };
   }
-  if ($pos.depth > 0) return { pos: $pos.before(1), node: $pos.node(1) };
+  if ($pos.depth > 0) {
+    const node = $pos.node(1);
+    return LIST_NODES.includes(node.type.name) ? null : { pos: $pos.before(1), node };
+  }
 
   // Blocks without text, such as rules, are only reported through `inside`.
   const node = inside >= 0 ? doc.nodeAt(inside) : null;
-  if (node?.isBlock) return { pos: inside, node };
+  if (node?.isBlock && !LIST_NODES.includes(node.type.name)) return { pos: inside, node };
 
   // A rule is a pixel high, so the pointer is usually in the margin next to it.
   const { nodeBefore, nodeAfter } = $pos;
