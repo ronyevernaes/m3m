@@ -19,6 +19,7 @@ Images and raw HTML are not supported: they are dropped when the note is saved f
 - **Toolbar:** formatting, headings H1 to H3, rule, lists, code block, blockquote, table (inserts 2×2 with a header row), link (inline URL field).
 - **Markdown reference:** the `?` button opens a card with five sections (Inline Formatting, Headings, Blocks, Lists, Tables). Escape or a backdrop click closes it.
 - **Links:** `[label](url)` converts on the closing `)`; pasted URLs become links. A bubble menu opens, edits or unlinks. Cmd/Ctrl+click opens the link.
+- **Lists:** removing the blank line or block between two lists of the same type joins them into one.
 - **Paste:** plain text is parsed as markdown. Rich text keeps its HTML formatting. A single line pasted inside a paragraph stays inline.
 - **Tables:** Tab moves between cells.
 - **Collapsible sections:** every heading has a chevron that folds the content up to the next heading of the same or higher level. The state is remembered per note; folding does not change the file. Enter at the end of a folded heading adds an empty heading of the same level after the section.

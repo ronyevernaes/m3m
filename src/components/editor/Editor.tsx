@@ -15,6 +15,7 @@ import { useUiStore } from '../../store/ui'
 import { markdownToTipTap, tipTapToMarkdown } from '../../lib/markdown'
 import { WikilinkExtension } from './extensions/WikilinkExtension'
 import { MarkdownPasteExtension } from './extensions/MarkdownPasteExtension'
+import { JoinListsExtension } from './extensions/JoinListsExtension'
 import { EditorToolbar } from './EditorToolbar'
 import { LinkTooltip } from './LinkTooltip'
 import { NodeActionsPanel, type ActionComponent } from './node-actions/NodeActionsPanel'
@@ -97,6 +98,7 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
       TableHeader,
       TableCell,
       MarkdownPasteExtension,
+      JoinListsExtension,
     ],
     content: '',
     onCreate() { setEditorMounted(true) },
@@ -220,7 +222,7 @@ export function Editor({ className, onSettingsClick }: EditorProps) {
     if (!editor || editor.isDestroyed) return
     suppressUpdate.current = true
     try {
-      editor.commands.setContent(currentNote ? markdownToTipTap(currentNote.body) : '')
+      editor.commands.setContent(currentNote ? markdownToTipTap(currentNote.body) : '', { emitUpdate: false })
     } catch (err) {
       console.error('[Editor] setContent failed:', err)
     } finally {
