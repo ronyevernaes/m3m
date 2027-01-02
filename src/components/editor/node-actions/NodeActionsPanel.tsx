@@ -95,8 +95,8 @@ export function NodeActionsPanel({ editor, leftActions = {}, rightActions = {} }
         if (Math.abs(e.clientY - midY) <= halfHeight) return;
       }
 
-      const left = Math.min(Math.max(e.clientX, contentLeft + 1), contentRight - 1);
-      const result = view.posAtCoords({ left, top: e.clientY });
+      // Probe the end of the line: a list's indent belongs to the list, not to the item beside it.
+      const result = view.posAtCoords({ left: contentRight - 1, top: e.clientY });
       if (!result) return; // padding area — keep the last block visible
       const target = findActionTarget(view.state.doc, result.pos, result.inside);
       if (!target) return;

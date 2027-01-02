@@ -49,6 +49,25 @@ describe('findActionTarget', () => {
     expect(target?.pos).toBe(posOf('listItem', 'a1'))
   })
 
+  it.each([
+    ['bullet', '<ul><li><p>a</p></li><li><p>b</p></li></ul>', 'listItem'],
+    ['ordered', '<ol><li><p>a</p></li><li><p>b</p></li></ol>', 'listItem'],
+    [
+      'task',
+      '<ul data-type="taskList"><li data-type="taskItem"><p>a</p></li><li data-type="taskItem"><p>b</p></li></ul>',
+      'taskItem',
+    ],
+  ])('ignores the gap between %s list items', (_, content, type) => {
+    makeEditor(content)
+    const gap = posOf(type, 'b')
+    expect(findActionTarget(editor.state.doc, gap, 0)).toBeNull()
+  })
+
+  it('ignores a list reported only through `inside`', () => {
+    makeEditor(list)
+    expect(findActionTarget(editor.state.doc, 0, 0)).toBeNull()
+  })
+
   it('picks the top-level block elsewhere', () => {
     makeEditor('<blockquote><p>q</p></blockquote>')
     const target = findActionTarget(editor.state.doc, 2, -1)

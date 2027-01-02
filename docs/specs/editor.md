@@ -24,6 +24,7 @@ Images and raw HTML are not supported: they are dropped when the note is saved f
 - **Tables:** Tab moves between cells.
 - **Collapsible sections:** every heading has a chevron that folds the content up to the next heading of the same or higher level. The state is remembered per note; folding does not change the file. Enter at the end of a folded heading adds an empty heading of the same level after the section.
 - **Quick actions:** hovering a block shows **Insert line below** on its left and **Delete** on its right. In lists they act on the hovered item and its sub-items.
+  - The buttons follow the line under the pointer, including its indent and side margins.
   - Insert adds an empty line under the block, or an empty item (unchecked task) in a list. On a folded heading it adds a heading of the same level after the section.
   - Delete is one click, and undo restores it. A heading is removed without its content. Folded headings have no delete button.
 - **Saving:** automatic after the autosave delay, or with Cmd/Ctrl+S or the Save button. The header shows "Unsaved changes" or "Saved". Changing the title renames the file.
