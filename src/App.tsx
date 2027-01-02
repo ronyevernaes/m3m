@@ -13,7 +13,7 @@ import { NewVaultDialog } from './components/vault/NewVaultDialog';
 import { SettingsDialog } from './components/settings/SettingsDialog';
 import { UpdateBanner } from './components/update/UpdateBanner';
 import { useUpdater } from './hooks/useUpdater';
-import { ResizeHandle } from './components/layout/ResizeHandle';
+import { SidePanel } from './components/layout/SidePanel';
 import { useUiStore } from './store/ui';
 import { useVaultStore } from './store/vault';
 import { useSettingsStore } from './store/settings';
@@ -122,6 +122,14 @@ export default function App() {
         e.preventDefault();
         setShowSettings((v) => !v);
       }
+      if ((e.metaKey || e.ctrlKey) && e.code === 'Backslash') {
+        e.preventDefault();
+        const side = e.shiftKey ? 'right' : 'left';
+        // The details panel only exists while a note is open.
+        if (side === 'left' || useVaultStore.getState().currentNote) {
+          useUiStore.getState().togglePanel(side);
+        }
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === 'w') {
         const { activeTabPath: path } = useVaultStore.getState();
         if (path) {
@@ -178,26 +186,25 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background">
-      <Sidebar
-        width={sidebarWidth}
-        vaultSwitcher={
-          <VaultSwitcher
-            vaults={vaults}
-            activeVaultId={activeVaultId}
-            onSwitch={switchVault}
-            onRename={renameVaultEntry}
-            onRemove={removeVaultEntry}
-            onReveal={revealVaultEntry}
-            onCreateNew={() => setShowNewVaultDialog(true)}
-          />
-        }
-        onNewNote={() => { justCreatedNoteRef.current = true; newNote(); }}
-        onShowChangelog={() => setShowChangelog(true)}
-        className="print:hidden"
-      />
-
-      <ResizeHandle side="left" initialWidth={sidebarWidth} onResize={setSidebarWidth} className="print:hidden" />
+    <div className="flex h-screen w-screen overflow-clip bg-background">
+      <SidePanel side="left" label="notes panel" width={sidebarWidth} onResize={setSidebarWidth} className="print:hidden">
+        <Sidebar
+          width={sidebarWidth}
+          vaultSwitcher={
+            <VaultSwitcher
+              vaults={vaults}
+              activeVaultId={activeVaultId}
+              onSwitch={switchVault}
+              onRename={renameVaultEntry}
+              onRemove={removeVaultEntry}
+              onReveal={revealVaultEntry}
+              onCreateNew={() => setShowNewVaultDialog(true)}
+            />
+          }
+          onNewNote={() => { justCreatedNoteRef.current = true; newNote(); }}
+          onShowChangelog={() => setShowChangelog(true)}
+        />
+      </SidePanel>
 
       <main className="flex-1 flex flex-col overflow-hidden">
         {openTabs.length > 0 && (
@@ -217,10 +224,9 @@ export default function App() {
       </main>
 
       {currentNote && (
-        <>
-          <ResizeHandle side="right" initialWidth={contextPanelWidth} onResize={setContextPanelWidth} className="print:hidden" />
-          <ContextPanel onOpenNote={openNote} width={contextPanelWidth} className="print:hidden" />
-        </>
+        <SidePanel side="right" label="details panel" width={contextPanelWidth} onResize={setContextPanelWidth} className="print:hidden">
+          <ContextPanel onOpenNote={openNote} width={contextPanelWidth} />
+        </SidePanel>
       )}
 
       {showNewVaultDialog && (

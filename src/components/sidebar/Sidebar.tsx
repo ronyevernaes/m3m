@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 import { useSearch } from '../../hooks/useSearch';
 import { useVault } from '../../hooks/useVault';
 import { Button } from '../ui/Button';
+import { PinButton } from '../layout/PinButton';
 import { SearchSection } from '../search/SearchSection';
 import { SearchResults } from '../search/SearchResults';
 import { NoteBrowser } from './NoteBrowser';
@@ -34,15 +35,19 @@ export function Sidebar({ width, vaultSwitcher, onNewNote, onShowChangelog, clas
     <aside style={{ width }} className={cn('flex-shrink-0 flex flex-col', className)}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         {vaultSwitcher}
-        <Button
-          data-tour="new-note-button"
-          intent="ghost"
-          size="sm"
-          onClick={onNewNote}
-          disabled={!vaultPath}
-        >
-          + New
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            data-tour="new-note-button"
+            intent="ghost"
+            size="sm"
+            onClick={onNewNote}
+            disabled={!vaultPath}
+            className="whitespace-nowrap"
+          >
+            + New
+          </Button>
+          <PinButton side="left" />
+        </div>
       </div>
 
       {error && (

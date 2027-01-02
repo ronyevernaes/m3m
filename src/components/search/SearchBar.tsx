@@ -1,4 +1,6 @@
 import { useEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { useUiStore } from '../../store/ui'
 import { cn } from '../../lib/cn'
 import { XIcon } from '../icons/XIcon'
 
@@ -15,7 +17,9 @@ export function SearchBar({ query, onChange, className }: SearchBarProps) {
     const handleGlobalKeyDown = (e: globalThis.KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
-        inputRef.current?.focus()
+        // The panel must be visible before the input can take focus.
+        flushSync(() => useUiStore.getState().revealPanel('left'))
+        inputRef.current?.focus({ preventScroll: true })
       }
     }
     window.addEventListener('keydown', handleGlobalKeyDown)

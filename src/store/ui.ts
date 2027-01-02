@@ -6,6 +6,14 @@ export type ContextPanelTab = 'details' | 'links' | 'insights' | 'agent' | 'outl
 
 export type NoteView = 'tree' | 'flat';
 
+export type PanelSide = 'left' | 'right';
+
+/** The unpinned panel floating over the editor. A peek (not held) closes when the pointer leaves. */
+export interface OpenPanel {
+  side: PanelSide;
+  held: boolean;
+}
+
 export interface TabSession {
   paths: string[];
   active: string | null;
@@ -31,6 +39,17 @@ interface UiState {
   sidebarWidth: number;
   contextPanelWidth: number;
   contextPanelTab: ContextPanelTab;
+  /** Pinned panels take room in the layout; unpinned ones float over the editor. */
+  pinnedPanels: Record<PanelSide, boolean>;
+  openPanel: OpenPanel | null;
+  setPanelPinned: (side: PanelSide, pinned: boolean) => void;
+  /** Shortcut behaviour: unpins a pinned panel, otherwise opens or closes the floating one. */
+  togglePanel: (side: PanelSide) => void;
+  /** Holds an unpinned panel open. */
+  revealPanel: (side: PanelSide) => void;
+  peekPanel: (side: PanelSide) => void;
+  endPeek: (side: PanelSide) => void;
+  closePanel: (side: PanelSide) => void;
   advancedSearchOpen: boolean;
   setSidebarWidth: (w: number) => void;
   setContextPanelWidth: (w: number) => void;
@@ -53,7 +72,7 @@ interface UiState {
 
 export const useUiStore = create<UiState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       noteView: 'tree',
       setNoteView: (noteView) => set({ noteView }),
       expandedFolders: {},
@@ -84,6 +103,27 @@ export const useUiStore = create<UiState>()(
       sidebarWidth: 256,
       contextPanelWidth: 256,
       contextPanelTab: 'details',
+      pinnedPanels: { left: true, right: true },
+      openPanel: null,
+      setPanelPinned: (side, pinned) =>
+        set((s) => ({
+          pinnedPanels: { ...s.pinnedPanels, [side]: pinned },
+          openPanel: s.openPanel?.side === side ? null : s.openPanel,
+        })),
+      togglePanel: (side) => {
+        const { pinnedPanels, openPanel, setPanelPinned, revealPanel, closePanel } = get();
+        if (pinnedPanels[side]) setPanelPinned(side, false);
+        else if (openPanel?.side === side) closePanel(side);
+        else revealPanel(side);
+      },
+      revealPanel: (side) =>
+        set((s) => (s.pinnedPanels[side] ? s : { openPanel: { side, held: true } })),
+      peekPanel: (side) =>
+        set((s) => (s.pinnedPanels[side] || s.openPanel?.held ? s : { openPanel: { side, held: false } })),
+      endPeek: (side) =>
+        set((s) => (s.openPanel?.side === side && !s.openPanel.held ? { openPanel: null } : s)),
+      closePanel: (side) =>
+        set((s) => (s.openPanel?.side === side ? { openPanel: null } : s)),
       advancedSearchOpen: false,
       setSidebarWidth: (w) => set({ sidebarWidth: clamp(w) }),
       setContextPanelWidth: (w) => set({ contextPanelWidth: clamp(w) }),
@@ -123,6 +163,7 @@ export const useUiStore = create<UiState>()(
         sidebarWidth: s.sidebarWidth,
         contextPanelWidth: s.contextPanelWidth,
         contextPanelTab: s.contextPanelTab,
+        pinnedPanels: s.pinnedPanels,
         advancedSearchOpen: s.advancedSearchOpen,
         collapsedSections: s.collapsedSections,
         tabSessions: s.tabSessions,
